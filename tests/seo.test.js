@@ -7,6 +7,7 @@
 //  - every organichyposolutions.com URL in its JSON-LD points to a real file
 //  - JSON-LD is valid JSON, and every Product has offers/review/aggregateRating
 //  - the sitemap lists only real files, and every public page except utility ones
+//  - no orphan pages: every public page is linked from at least one other page
 // Not checked: cart.html (noindex on purpose), hoclsds.html (SDS, kept as issued),
 // google*.html (Search Console verification).
 const fs = require('fs'), path = require('path');
@@ -39,6 +40,14 @@ const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
 const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
 locs.filter(u => !exists(u)).forEach(u => problems.push(`sitemap.xml lists a missing page: ${u}`));
 pages.filter(f => !locs.includes(self(f))).forEach(f => problems.push(`sitemap.xml is missing ${self(f)}`));
+// No orphan pages: Search Console listed 13 city pages as "Discovered - currently not
+// indexed" (never crawled). Nothing linked to them; Google only knew them from the sitemap.
+const linkedFrom = {};
+for (const f of pages.concat(['templates/standard-nav.html', 'templates/standard-footer.html'])) {
+  const s = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  for (const m of s.matchAll(/href="(?:https:\/\/organichyposolutions\.com)?\/?([\w.-]+\.html)(?:[?#][^"]*)?"/g)) if (m[1] !== f) (linkedFrom[m[1]] = linkedFrom[m[1]] || new Set()).add(f);
+}
+pages.filter(f => f !== 'index.html' && !linkedFrom[f]).forEach(f => problems.push(`${f} is not linked from any other page (orphan: Google may never crawl it)`));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 ok(pages.length > 30, `checked ${pages.length} public pages and ${locs.length} sitemap URLs`);
 ok(!problems.length, 'canonical, og:url, JSON-LD and sitemap URLs are correct' + (problems.length ? ':\n   ' + problems.join('\n   ') : ''));

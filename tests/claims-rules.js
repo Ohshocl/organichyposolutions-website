@@ -29,11 +29,11 @@ const RULES = {
   },
   'organic-pesticidal': {
     why: 'The USDA Certified Organic line is not EPA-registered: no disinfectant / antimicrobial / sanitizer / germ-killing claims for it.',
-    re: /\borganic (?:disinfect\w*|antimicrobial\w*|sanitiz\w*|germ\w*)|USDA (?:Certified )?Organic (?:HOCl )?(?:disinfect\w*|antimicrobial\w*|sanitiz\w*)/i
+    re: /\borganic (?:disinfect\w*|antimicrobial\w*|sanitiz\w*|germ\w*)|USDA (?:Certified )?Organic (?:HOCl )?(?:[\w-]+ ){0,3}?(?:disinfect\w*|antimicrobial\w*|sanitiz\w*)/i
   },
   'dual-certification': {
     why: 'EPA registration and USDA organic certification belong to different product lines; never present one product as both.',
-    re: /both EPA registration AND USDA|dual[- ]certified|EPA \+ USDA|triple[- ]certif\w*|only disinfectant with both/i
+    re: /both EPA registration AND USDA|dual[- ]certified|EPA \+ USDA|triple[- ]certif\w*|only disinfectant with both|USDA (?:Certified )?Organic,\s+EPA[- ]Registered|EPA[- ]Registered,\s+USDA (?:Certified )?Organic|\b(?:is|are) USDA (?:Certified )?Organic (?:and|&) EPA[- ]Registered/i
   },
   'epa-certified': {
     why: 'EPA registers pesticide products; it does not certify them. Say "EPA-registered" (EPA Reg. No. 97801-1).',
