@@ -86,9 +86,16 @@ intended to diagnose, treat, cure, or prevent any disease."
 - WHO, FSIS or FCN 1811 credentials until verified (FCN 1811's notifier is IET, Inc. /
   EcoloxTech; FSIS use depends on product, concentration and process).
 - Unverified research citations or health outcomes (asthma, eczema, allergy relief).
+- "EPA certified" or "EPA certification": EPA *registers* products. Say "EPA-registered".
+- New "world's only", "Utah's only", "no other company" or "patent pending" claims. The
+  existing ones are held in the baseline until Brandon confirms them (backlog item 13).
 
 The scan reads visible text **and** what search engines show: `<title>`, meta descriptions and
-keywords, Open Graph / Twitter tags, image alt text and JSON-LD.
+keywords, Open Graph / Twitter tags, image alt text and JSON-LD. `tests/claims-rendered.test.js`
+also loads every page in a browser and checks text added by page scripts (product cards,
+modals). The rules live in `tests/claims-rules.js`.
+
+A passing scan is not regulatory approval: it only catches the patterns it knows.
 
 Comparison tables may state facts about our own product from its label. For other products,
 name the chemical class (not a brand) and send readers to that product's own EPA label.
