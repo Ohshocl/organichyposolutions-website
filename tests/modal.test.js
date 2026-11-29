@@ -44,20 +44,15 @@ const { chromium } = require('./engine'); const { route } = require('./lib');
     ok(d2 && !d2.shown && d2.active === 'floatingCartBtn' || (d2 && !d2.shown && /floating-cart/.test(d2.active || '')), `products cart drawer: Escape closes, focus back on the cart button (${d2 && d2.active})`);
     ok(!errs.length, 'products: no JS errors ' + errs.join('|')); await c.close(); }
 
-  // 2. homepage: "What are you looking for?" pop-up, then the state pop-up
+  // 2. homepage: NO pop-up on arrival (QA M02). First-time visitors see the page straight
+  //    away, with visible paths to shop or get a service estimate.
   { const [c, p, errs] = await open('/index.html', { ohsUserState: null, ohsUserIntent: null });
-    const r = await info(p, '#intentModal');
-    ok(r && r.shown && r.role === 'dialog' && r.focusInside && r.navInert, `homepage intent pop-up: dialog "${r && r.title}", focus inside, page behind unreachable`);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-    const r2 = await info(p, '#intentModal');
-    ok(r2 && !r2.shown, 'homepage intent pop-up: Escape = "Take Me to the Homepage" (closes)');
-    const s = await info(p, '#stateModal');
-    if (s && s.shown) {
-      ok(s.focusInside && await tabStaysInside(p, '#stateModal'), 'homepage state pop-up: focus inside and kept inside');
-      await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-      const s2 = await info(p, '#stateModal');
-      ok(s2 && !s2.shown && !s2.navInert, 'homepage state pop-up: Escape closes, page reachable again');
-    } else ok(true, 'homepage state pop-up not shown after intent (nothing to check)');
+    await p.waitForTimeout(800);
+    const shown = await p.evaluate(() => [...document.querySelectorAll('.state-modal.show,[role="dialog"]')].filter(e => getComputedStyle(e).display !== 'none' && e.offsetParent !== null).map(e => e.id));
+    const inert = await p.evaluate(() => !!document.querySelector('main') && !!document.querySelector('main').closest('[inert]'));
+    ok(!shown.length && !inert, `homepage first visit: no pop-up, page usable (${shown.join() || 'none open'})`);
+    const paths = await p.evaluate(() => [...document.querySelectorAll('.hero-actions a')].map(a => a.getAttribute('href')));
+    ok(paths.includes('products.html') && paths.includes('calculator.html'), `homepage hero: shop and service-estimate paths visible (${paths.join(', ')})`);
     ok(!errs.length, 'homepage: no JS errors ' + errs.join('|')); await c.close(); }
 
   // 3. menu state picker on a regular page (opened with the keyboard)

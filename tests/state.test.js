@@ -23,14 +23,15 @@ const EPA = '7249401053255', USDA = '7418569752647';
     ok(r.ls === 'CO' && r.ck === 'CO' && r.ev.join() === 'CO' && /Colorado|CO/.test(r.nav), `menu picker: saved + cookie + one event + menu label (${JSON.stringify(r)})`);
     ok(!errs.length, 'no JS errors ' + errs.join('|')); await c.close(); }
 
-  // 2. homepage picker with a Utah-only item in the cart -> cart re-checked immediately
+  // 2. menu picker on the homepage with a Utah-only item in the cart -> cart re-checked immediately
+  //    (the homepage no longer has its own pop-up, QA M02)
   { const seed = JSON.stringify([{ productId: EPA, quantity: 1 }, { productId: USDA, quantity: 2 }]);
     const c = await ctxWith(seed); const [p, errs] = await page(c, '/index.html');
-    const has = await p.evaluate(() => !!document.getElementById('stateSelect'));
-    await p.evaluate(() => { const s = document.getElementById('stateSelect'); s.value = 'NV'; s.dispatchEvent(new Event('change')); document.getElementById('confirmStateBtn').click(); });
+    const has = await p.evaluate(() => { showStateModal(); return !!document.getElementById('globalStateSelect'); });
+    await p.selectOption('#globalStateSelect', 'NV'); await p.click('#globalStateConfirmBtn');
     await p.waitForTimeout(300);
     const r = await snap(p);
-    ok(has && r.ls === 'NV' && r.ck === 'NV' && r.ev.join() === 'NV' && !r.cart.includes(EPA) && r.cart.includes(USDA), `homepage picker: Nevada saved once, Utah-only item removed right away, other item kept (${JSON.stringify({ ls: r.ls, ev: r.ev, cart: r.cart })})`);
+    ok(has && r.ls === 'NV' && r.ck === 'NV' && r.ev.join() === 'NV' && !r.cart.includes(EPA) && r.cart.includes(USDA), `homepage menu picker: Nevada saved once, Utah-only item removed right away, other item kept (${JSON.stringify({ ls: r.ls, ev: r.ev, cart: r.cart })})`);
     ok(!errs.length, 'no JS errors ' + errs.join('|')); await c.close(); }
 
   // 3. products page picker fires once and reloads products once

@@ -44,31 +44,8 @@
     <!-- Overlay for mobile tooltips -->
     <div class="tooltip-overlay" id="tooltipOverlay"></div>
 
-    <!-- STATE SELECTOR MODAL -->
-    <div class="state-modal" id="stateModal">
-        <div class="state-modal-content">
-            <div class="state-modal-icon"><i class="fas fa-map-marker-alt"></i></div>
-            <h3>Welcome to Organic HypoSolutions!</h3>
-            <p>Please select your shipping state to see available products and accurate pricing.</p>
-            <select class="state-select" id="stateSelect"><option value="">-- Select Your State --</option></select>
-            <button class="state-modal-btn" id="confirmStateBtn" disabled><i class="fas fa-check me-2"></i>Confirm Location</button>
-            <div class="state-info"><i class="fas fa-info-circle"></i> <strong>Why do we ask?</strong> Some products (EPA registered disinfectants) are currently only available in Utah due to regulatory requirements. USDA Certified Organic products ship nationwide.</div>
-        </div>
-    </div>
-
-    <!-- SERVICES / PRODUCTS INTENT MODAL -->
-    <div class="state-modal" id="intentModal">
-        <div class="state-modal-content">
-            <div class="state-modal-icon"><i class="fas fa-compass"></i></div>
-            <h3>What are you looking for today?</h3>
-            <p>Help us point you in the right direction.</p>
-            <div class="d-flex flex-column gap-2 mt-3">
-                <button class="state-modal-btn" id="intentProductsBtn" style="background:#4ADE80;"><i class="fas fa-shopping-cart me-2"></i>Shop Products</button>
-                <button class="state-modal-btn" id="intentServicesBtn" style="background:#2E5EAA;"><i class="fas fa-spray-can me-2"></i>Get a Quote</button>
-                <button class="state-modal-btn" id="intentHomeBtn" style="background:#94a3b8;"><i class="fas fa-home me-2"></i>Take Me to the Homepage</button>
-            </div>
-        </div>
-    </div>
+    <!-- No pop-ups on arrival: visitors pick a path from the hero. The state is asked only where it matters
+         (menu state picker, products page, and the cart check for Utah-only items). QA M02. -->
 
     <!-- FLOATING CART BUTTON + CART PREVIEW PANEL -->
     <div class="cart-overlay" id="cartOverlay"></div>
@@ -107,7 +84,7 @@
                     Family-Friendly Organic Cleaning Products
                 </h2>
                 <p class="lead mb-4" style="color:#1e3a8a;max-width:700px;margin:0 auto;">
-                    Safe, organic cleaners, laundry boosters, wipes, and more for the people and pets you care about most — ships nationwide.
+                    Mild organic cleaners, laundry boosters, wipes, and more for the people and pets you care about most — ships nationwide.
                 </p>
                 <div class="d-flex flex-wrap justify-content-center gap-3">
                     <a href="products.html" class="btn btn-light btn-lg fw-bold px-4"><i class="fas fa-shopping-cart me-2"></i>Shop Home Products</a>
@@ -729,84 +706,6 @@
     (function() {
         'use strict';
 
-        // US STATES LIST
-        var US_STATES = [
-            {code:'AL',name:'Alabama'},{code:'AK',name:'Alaska'},{code:'AZ',name:'Arizona'},
-            {code:'AR',name:'Arkansas'},{code:'CA',name:'California'},{code:'CO',name:'Colorado'},
-            {code:'CT',name:'Connecticut'},{code:'DE',name:'Delaware'},{code:'FL',name:'Florida'},
-            {code:'GA',name:'Georgia'},{code:'HI',name:'Hawaii'},{code:'ID',name:'Idaho'},
-            {code:'IL',name:'Illinois'},{code:'IN',name:'Indiana'},{code:'IA',name:'Iowa'},
-            {code:'KS',name:'Kansas'},{code:'KY',name:'Kentucky'},{code:'LA',name:'Louisiana'},
-            {code:'ME',name:'Maine'},{code:'MD',name:'Maryland'},{code:'MA',name:'Massachusetts'},
-            {code:'MI',name:'Michigan'},{code:'MN',name:'Minnesota'},{code:'MS',name:'Mississippi'},
-            {code:'MO',name:'Missouri'},{code:'MT',name:'Montana'},{code:'NE',name:'Nebraska'},
-            {code:'NV',name:'Nevada'},{code:'NH',name:'New Hampshire'},{code:'NJ',name:'New Jersey'},
-            {code:'NM',name:'New Mexico'},{code:'NY',name:'New York'},{code:'NC',name:'North Carolina'},
-            {code:'ND',name:'North Dakota'},{code:'OH',name:'Ohio'},{code:'OK',name:'Oklahoma'},
-            {code:'OR',name:'Oregon'},{code:'PA',name:'Pennsylvania'},{code:'RI',name:'Rhode Island'},
-            {code:'SC',name:'South Carolina'},{code:'SD',name:'South Dakota'},{code:'TN',name:'Tennessee'},
-            {code:'TX',name:'Texas'},{code:'UT',name:'Utah'},{code:'VT',name:'Vermont'},
-            {code:'VA',name:'Virginia'},{code:'WA',name:'Washington'},{code:'WV',name:'West Virginia'},
-            {code:'WI',name:'Wisconsin'},{code:'WY',name:'Wyoming'}
-        ];
-
-        // SERVICES / PRODUCTS INTENT MODAL
-        function initIntentModal() {
-            if (localStorage.getItem('ohsUserIntent')) { initStateSelector(); return; }
-            var modal = document.getElementById('intentModal');
-            if (!modal) { initStateSelector(); return; }
-
-            var productsBtn = document.getElementById('intentProductsBtn');
-            var servicesBtn = document.getElementById('intentServicesBtn');
-            var homeBtn = document.getElementById('intentHomeBtn');
-
-            if (productsBtn) productsBtn.addEventListener('click', function() {
-                localStorage.setItem('ohsUserIntent', 'products');
-                window.location.href = 'products.html';
-            });
-            if (servicesBtn) servicesBtn.addEventListener('click', function() {
-                localStorage.setItem('ohsUserIntent', 'services');
-                window.location.href = 'services.html';
-            });
-            if (homeBtn) homeBtn.addEventListener('click', function() {
-                localStorage.setItem('ohsUserIntent', 'homepage');
-                modal.classList.remove('show');
-                modal.style.display = 'none';
-                initStateSelector();
-            });
-
-            modal.classList.add('show');
-        }
-
-        // STATE SELECTOR MODAL
-        function initStateSelector() {
-            if (localStorage.getItem('ohsUserState')) return;
-            var modal = document.getElementById('stateModal');
-            var select = document.getElementById('stateSelect');
-            var btn = document.getElementById('confirmStateBtn');
-            if (!modal || !select || !btn) return;
-
-            US_STATES.forEach(function(s) {
-                var opt = document.createElement('option');
-                opt.value = s.code; opt.textContent = s.name;
-                select.appendChild(opt);
-            });
-
-            select.addEventListener('change', function() { btn.disabled = !select.value; });
-            btn.addEventListener('click', function() {
-                if (!select.value) return;
-                if (window.OHSState) window.OHSState.set(select.value); else localStorage.setItem('ohsUserState', select.value);
-                modal.classList.remove('show'); modal.style.display = 'none';
-                if (typeof showNotification === 'function') {
-                    var msg = select.value === 'UT'
-                        ? 'Utah — All products available!'
-                        : select.options[select.selectedIndex].text + ' — USDA Organic products ship nationwide!';
-                    showNotification('<i class="fas fa-map-marker-alt me-1"></i> ' + msg, 'success');
-                }
-            });
-            modal.classList.add('show');
-        }
-
         // QUICK ADD
         var QUICK_ADD_PRODUCT_IDS = ['7249401315399', '7249401348167']; // Wipes, Skin Serum
         var heroQuantities = {};
@@ -1139,7 +1038,6 @@
         // INIT
         document.addEventListener('DOMContentLoaded', function() {
             console.log('OHS Homepage initializing...');
-            initIntentModal();
             initQuickAdd();
             fetchQuickAddInventory();
             initMobileTooltips();
