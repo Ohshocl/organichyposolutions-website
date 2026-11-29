@@ -25,7 +25,7 @@ const RULES = {
   },
   'comparison': {
     why: 'No efficacy comparisons with bleach or other products, star ratings, or resistance claims (not on the EPA label).',
-    re: /\b\d+\s?[-–]?\s?\d*\s?x (?:more|faster|stronger|superior|better)\b|\b\d+ times (?:more|faster|stronger)|(?:more effective|faster|stronger|safer) than (?:bleach|traditional|conventional)|cannot develop resistance|no (?:antimicrobial )?resistance|resistance development|growing resistance|cannot adapt|★/i
+    re: /\b\d+\s?[-–]?\s?\d*\s?x (?:more|faster|stronger|superior|better)\b|\b\d+ times (?:more|faster|stronger)|(?:more effective|faster|stronger|safer) than (?:bleach|traditional|conventional)|cannot develop resistance|no (?:antimicrobial )?resistance|resistance development|growing resistance|cannot adapt|★|\b(?:conventional|traditional) vs\.?\s|\bvs\.? (?:conventional|traditional|bleach)\b|(?:conventional|traditional) [\w ]{0,40}(?:harsh|hazardous|harmful|toxic)\b/i
   },
   'organic-pesticidal': {
     why: 'The USDA Certified Organic line is not EPA-registered: no disinfectant / antimicrobial / sanitizer / germ-killing claims for it.',
