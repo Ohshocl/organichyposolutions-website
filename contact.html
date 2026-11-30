@@ -271,6 +271,67 @@
         </div>
     </section>
 
+    <!-- Inquiry form (QA 2026-11-29, D4): bulk, wholesale and white-label inquiries used to
+         dead-end at phone/email links. Same form service and inbox as the booking form; the
+         service redirects back with ?sent=1 only after it has received the message. -->
+    <section class="py-5" id="inquiry">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <h2 class="fw-bold text-center mb-2">Send Us a Message</h2>
+                    <p class="text-center text-muted mb-4">Bulk and wholesale orders, white label products, service quotes or product questions. We reply by email or phone.</p>
+                    <div id="inquirySent" class="alert alert-success text-center d-none" role="status" tabindex="-1"><i class="fas fa-check-circle me-2"></i>Thanks! We received your message and will get back to you within 1 business day.</div>
+                    <form id="inquiryForm" class="p-4 bg-white rounded-4 shadow-sm" action="https://api.web3forms.com/submit" method="POST">
+                        <input type="hidden" name="access_key" value="d2863ce3-70c1-48cf-bd78-ba381aac2d83">
+                        <input type="hidden" name="subject" id="inq-subject" value="Website inquiry - Organic HypoSolutions">
+                        <input type="hidden" name="from_name" value="OHS Contact Page">
+                        <input type="hidden" name="redirect" id="inq-redirect" value="https://organichyposolutions.com/contact.html?sent=1#inquiry">
+                        <input type="checkbox" name="botcheck" class="d-none" tabindex="-1" autocomplete="off">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="inq-type" class="form-label fw-semibold">What can we help with? <span class="text-danger" aria-hidden="true">*</span></label>
+                                <select id="inq-type" name="inquiry_type" class="form-select" required>
+                                    <option value="">Choose one</option>
+                                    <option value="Bulk / wholesale order">Bulk / wholesale order</option>
+                                    <option value="White label products">White label products</option>
+                                    <option value="Service quote">Service quote (mold, disinfection, HVAC)</option>
+                                    <option value="Product question">Product question</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inq-name" class="form-label fw-semibold">Name <span class="text-danger" aria-hidden="true">*</span></label>
+                                <input type="text" id="inq-name" name="name" class="form-control" required autocomplete="name">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inq-company" class="form-label fw-semibold">Company <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="text" id="inq-company" name="company" class="form-control" autocomplete="organization">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inq-email" class="form-label fw-semibold">Email <span class="text-danger" aria-hidden="true">*</span></label>
+                                <input type="email" id="inq-email" name="email" class="form-control" required autocomplete="email">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="inq-phone" class="form-label fw-semibold">Phone <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="tel" id="inq-phone" name="phone" class="form-control" autocomplete="tel">
+                            </div>
+                            <div class="col-12" id="inq-volume-row">
+                                <label for="inq-volume" class="form-label fw-semibold">Products and quantities <span class="text-muted fw-normal">(optional)</span></label>
+                                <input type="text" id="inq-volume" name="products_and_quantities" class="form-control" placeholder="e.g. 50 × 1 gallon USDA Organic, monthly">
+                            </div>
+                            <div class="col-12">
+                                <label for="inq-message" class="form-label fw-semibold">Message <span class="text-danger" aria-hidden="true">*</span></label>
+                                <textarea id="inq-message" name="message" class="form-control" rows="4" required></textarea>
+                            </div>
+                        </div>
+                        <p class="small text-muted mt-3 mb-3">Fields marked <span class="text-danger">*</span> are required.</p>
+                        <button type="submit" class="btn btn-primary btn-lg w-100" id="inq-submit"><i class="fas fa-paper-plane me-2"></i>Send Message</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Contact Methods -->
     <section class="py-5">
         <div class="container">
@@ -683,6 +744,26 @@
         window.updateCartBadge = updateCartBadge;
         
         console.log('📞 Contact Page JavaScript Loaded');
+    </script>
+    <script>
+    // Inquiry form: preselect the type from the link (?type=bulk|white-label|service|product),
+    // put it in the email subject, and show the confirmation after the form service redirects back.
+    (function () {
+        var form = document.getElementById('inquiryForm'); if (!form) return;
+        var q = new URLSearchParams(location.search), sel = document.getElementById('inq-type');
+        var TYPES = { 'bulk': 'Bulk / wholesale order', 'wholesale': 'Bulk / wholesale order', 'white-label': 'White label products', 'service': 'Service quote', 'product': 'Product question' };
+        if (TYPES[q.get('type')]) sel.value = TYPES[q.get('type')];
+        function syncSubject() { document.getElementById('inq-subject').value = (sel.value ? sel.value + ' - ' : '') + 'Website inquiry - Organic HypoSolutions'; }
+        sel.addEventListener('change', syncSubject); syncSubject();
+        if (q.get('sent') === '1') {
+            var ok = document.getElementById('inquirySent'); ok.classList.remove('d-none'); form.classList.add('d-none');
+            setTimeout(function () { ok.focus(); }, 50);
+        }
+        form.addEventListener('submit', function (e) {
+            if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); return; }
+            var b = document.getElementById('inq-submit'); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…';
+        });
+    })();
     </script>
 </body>
 </html>
