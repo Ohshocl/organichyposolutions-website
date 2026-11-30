@@ -409,7 +409,7 @@ var EcommerceTracking = {
     },
 
     beginCheckout: function(items, totalValue) {
-        if (typeof gtag === 'undefined') return;
+        if (!analyticsAllowed()) return;
         var ctx = getCartContext();
         var ga4Items = [];
 
@@ -981,6 +981,48 @@ function setupAutomaticTracking() {
 // INITIALIZATION
 // =============================================================================
 
+// =============================================================================
+// CONFIRMED CONVERSIONS (QA 2026-11-29, D5)
+// A lead counts only when the form service has received the message: it then
+// redirects back to the page with a flag (?quote=sent, ?success=true, ?sent=1).
+// Clicking "Send" is not a lead. One event per submission (reloads don't repeat
+// it), the form type only, never names, emails or phone numbers. Nothing is
+// recorded unless the visitor accepted analytics cookies.
+// =============================================================================
+function analyticsAllowed() {
+    return typeof gtag !== 'undefined' && (!ANALYTICS_CONFIG.COOKIE_CONSENT || getConsent() === 'granted');
+}
+var LEAD_PAGES = [
+    { page: /\/(index\.html)?$/,         flag: 'quote',   value: 'sent', type: 'homepage_quote' },
+    { page: /\/book-service\.html$/,     flag: 'success', value: 'true', type: 'service_booking' },
+    { page: /\/contact\.html$/,          flag: 'sent',    value: '1',    type: 'contact_inquiry' }
+];
+function trackConfirmedLead() {
+    var q = new URLSearchParams(window.location.search);
+    var match = LEAD_PAGES.filter(function (l) { return l.page.test(window.location.pathname) && q.get(l.flag) === l.value; })[0];
+    if (!match || !analyticsAllowed()) return null;
+    var key = 'ohs_lead_' + window.location.pathname + window.location.search;
+    try { if (sessionStorage.getItem(key)) return null; sessionStorage.setItem(key, '1'); } catch (e) { /* storage blocked: still count once per page view */ }
+    var detail = (q.get('inquiry') || '').replace(/[^a-z-]/g, '').slice(0, 30);   // contact form type slug only
+    gtag('event', 'generate_lead', { lead_type: match.type, inquiry_type: detail || undefined, source_page: window.location.pathname });
+    // Remove the flag once the page has shown its confirmation, so a reload, a bookmark or a
+    // shared link can't count the same lead again (each real submission redirects with it anew).
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            try { q.delete(match.flag); q.delete('inquiry'); var rest = q.toString();
+                history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash); } catch (e) { /* ignore */ }
+        }, 0);
+    });
+    return match.type;
+}
+function trackCtaLinks() {
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('[data-cta]');
+        if (!a || !analyticsAllowed()) return;
+        gtag('event', 'cta_click', { cta_id: a.getAttribute('data-cta'), link_url: a.getAttribute('href'), source_page: window.location.pathname });
+    });
+}
+
 function initializeAnalytics() {
     try {
         initializeGA4();
@@ -1003,6 +1045,9 @@ function initializeAnalytics() {
         }
 
         SessionTracking.sessionStart();
+
+        trackCtaLinks();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', trackConfirmedLead); else trackConfirmedLead();
 
         // Global error handler
         window.addEventListener('error', function(event) {
@@ -1040,6 +1085,7 @@ window.OHSAnalytics = {
     ecommerce: EcommerceTracking,
     geo: GeoTracking,
     conversions: ConversionTracking,
+    trackConfirmedLead: trackConfirmedLead,
     interactions: InteractionTracking,
     services: ServiceTracking,
     errors: ErrorTracking,

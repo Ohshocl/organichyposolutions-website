@@ -629,6 +629,9 @@
         const checkoutUrl = `https://${domain}/cart/${variantStr}`;
         console.log('🛒 Checkout URL:', checkoutUrl);
 
+        // Checkout really starts here (all checks passed). QA 2026-11-29, D5.
+        try { if (window.OHSAnalytics && window.OHSAnalytics.ecommerce) window.OHSAnalytics.ecommerce.beginCheckout(cartItems); } catch (e) { /* analytics must never block checkout */ }
+
         if (checkoutTab && !checkoutTab.closed) {
             try { checkoutTab.opener = null; } catch (e) { /* ignore */ }   // audit R06
             checkoutTab.location.href = checkoutUrl;

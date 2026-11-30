@@ -449,6 +449,15 @@
             .ohs-band-bottom .ohs-band-links a { flex: 1 1 100%; }
         }
         @media print { .ohs-band { display: none !important; } }
+        /* Cookie banner (from assets/css/global-styles.css; this page doesn't load the site CSS) */
+        .cookie-banner { position: fixed; left: 1rem; bottom: 1rem; z-index: 1045; max-width: 380px; background: #fff; color: #1e3a8a;
+            border: 1px solid rgba(46,94,170,.2); border-radius: 12px; box-shadow: 0 8px 25px rgba(0,0,0,.15); padding: .9rem 1rem; font: 14px/1.45 Arial, sans-serif; }
+        .cookie-banner-text { margin: 0 0 .6rem; } .cookie-banner-text a { color: #2E5EAA; text-decoration: underline; }
+        .cookie-banner-actions { display: flex; gap: .5rem; justify-content: flex-end; }
+        .cookie-banner .btn { min-height: 36px; padding: 6px 12px; border-radius: 6px; border: 1px solid #2E5EAA; background: #fff; color: #1e3a8a; font-weight: bold; cursor: pointer; }
+        .cookie-banner .btn-primary, .cookie-banner .btn-success { background: #2E5EAA; color: #fff; }
+        @media (max-width: 576px) { .cookie-banner { left: .5rem; right: .5rem; bottom: .5rem; max-width: none; } }
+        @media print { .cookie-banner { display: none !important; } }
     </style>
 </head>
 <body>
@@ -1436,5 +1445,8 @@
             <a href="science-certifications.html#downloads" data-cta="sds-docs"><span class="long">EPA registration &amp; certificates</span><span class="short">Certificates</span></a>
         </div>
     </nav>
+    <!-- Analytics (consent-gated, same as every other page; outside the SDS document). QA 2026-11-29, D5:
+         measures SDS visits and the band's Shop / Bulk quote / Certificates clicks (data-cta). -->
+    <script src="assets/js/analytics.js" defer></script>
 </body>
 </html>
