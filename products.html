@@ -273,8 +273,8 @@
             <div class="state-modal-icon">
                 <i class="fas fa-map-marker-alt"></i>
             </div>
-            <h3>Welcome to Organic HypoSolutions!</h3>
-            <p>Please select your shipping state to see available products and accurate pricing.</p>
+            <h3>Where are we shipping?</h3>
+            <p id="stateModalLead">Choose your shipping state to see which products ship to you.</p>
             <select class="state-select" id="modalStateSelect">
                 <option value="">-- Select Your State --</option>
             </select>
@@ -390,9 +390,14 @@
             if (saved) modalSelect.value = saved;
         }
 
-        function showStateModal() {
+        function showStateModal(reason) {
             const modal = document.getElementById('stateModal');
             if (!modal) return;
+            const lead = document.getElementById('stateModalLead');
+            if (lead) lead.textContent = reason === 'epa'
+                ? 'This EPA-registered product ships to Utah addresses only. Where should we ship your order?'
+                : 'Choose your shipping state to see which products ship to you.';
+            if (reason !== 'epa') pendingEpaAdd = null;
             modal.classList.add('show');
             const saved = getUserStateLocal();
             const select = document.getElementById('modalStateSelect');
@@ -1056,6 +1061,7 @@
         // ================================================================
         // CART FUNCTIONS — delegates to cart.js globals
         // ================================================================
+        let pendingEpaAdd = null;   // product waiting for the shipping state (Utah-only)
         function addToCartLocal(productId) {
             const product = window.PRODUCT_CATALOG?.[productId];
             if (!product || !window.isProductActive(product)) return;
@@ -1065,8 +1071,13 @@
                 return;
             }
 
-            // EPA products are Utah-only
+            // EPA products are Utah-only. No state chosen yet: ask now, and finish this add if it's Utah.
             if (product.type === 'epa' && getUserStateLocal() !== 'UT') {
+                if (!getUserStateLocal()) {
+                    pendingEpaAdd = productId;
+                    showStateModal('epa');
+                    return;
+                }
                 if (window.showNotification) window.showNotification('EPA products are only available for shipping within Utah.', 'error');
                 return;
             }
@@ -1240,12 +1251,10 @@
 
             populateStateSelects();
 
-            const savedState = getUserStateLocal();
-            if (!savedState) {
-                showStateModal();
-            } else {
-                updateStateDisplay();
-            }
+            // No pop-up on arrival (QA 2026-11-29, D2): every product is shown, EPA cards say
+            // "Utah Only", and the state is asked only when someone adds a Utah-only product
+            // (addToCartLocal) or checks out with one (cart.js).
+            updateStateDisplay();
 
             // Modal event listeners
             const modalSelect = document.getElementById('modalStateSelect');
@@ -1260,6 +1269,8 @@
                 if (selected) {
                     setUserStateLocal(selected);   // fires stateChanged once (shared state module)
                     hideStateModal();
+                    const pending = pendingEpaAdd; pendingEpaAdd = null;
+                    if (pending) addToCartLocal(pending);   // Utah: added; other states: "Utah only" message
                 }
             });
 
