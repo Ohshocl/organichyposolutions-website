@@ -2,9 +2,15 @@
 // Usage (from the repo root):
 //   cd tests && npm ci && npx playwright install chromium && cd ..
 //   node tests/run-all.js
+//   node tests/run-all.js --cross-browser   (with OHS_BROWSER=firefox or webkit: every suite
+//                                             that isn't labelled Chromium-only or plain Node)
 //
 // - Suites are discovered automatically: every tests/*.test.js file runs, so a
 //   new suite can't be forgotten.
+// - A suite that can't run in Firefox/WebKit says so in its header with
+//   "// @engines: chromium (reason)" or "// @engines: node (reason)". Everything
+//   else runs in all three browsers, so a new suite is cross-browser by default
+//   and can't be left out of the Firefox/WebKit job by accident (QA F12).
 // - The built-in web server listens on 127.0.0.1 only and only serves files
 //   inside the repo (no path tricks like /../ or symlinks out of the repo).
 // - A suite that can't start, crashes, or runs over 5 minutes fails the run;
@@ -72,14 +78,36 @@ function runSuite(name, env) {
   });
 }
 
+/** A suite's "// @engines: chromium|node (reason)" label, or null (= runs in every browser). */
+const ENGINE_LABELS = ['chromium', 'node'];
+function engineLabel(name) {
+  const head = fs.readFileSync(path.join(__dirname, `${name}.test.js`), 'utf8').split('\n').slice(0, 20).join('\n');
+  const m = head.match(/^\/\/\s*@engines:\s*(\S+)\s*(.*)$/m);
+  if (!m) return null;
+  if (!ENGINE_LABELS.includes(m[1])) throw new Error(`${name}.test.js: unknown @engines label "${m[1]}" (use ${ENGINE_LABELS.join(' or ')})`);
+  if (!/\(.+\)/.test(m[2])) throw new Error(`${name}.test.js: @engines ${m[1]} needs a reason in brackets`);
+  return m[1];
+}
+
 server.listen(PORT, HOST, async () => {
   const env = { ...process.env, BASE_URL: `http://localhost:${PORT}`, SITE_ROOT: ROOT };
-  const only = process.argv.slice(2);
-  const suites = fs.readdirSync(__dirname)
-    .filter(f => f.endsWith('.test.js'))
-    .map(f => f.replace(/\.test\.js$/, ''))
-    .filter(s => !only.length || only.includes(s))
-    .sort((a, b) => (a === 'inline-scripts' ? -1 : b === 'inline-scripts' ? 1 : a.localeCompare(b)));
+  const args = process.argv.slice(2);
+  const crossBrowser = args.includes('--cross-browser');
+  const only = args.filter(a => !a.startsWith('--'));
+  let suites;
+  try {
+    suites = fs.readdirSync(__dirname)
+      .filter(f => f.endsWith('.test.js'))
+      .map(f => f.replace(/\.test\.js$/, ''))
+      .filter(s => !only.length || only.includes(s))
+      .filter(s => {
+        if (!crossBrowser) return true;
+        const label = engineLabel(s);
+        if (label) console.log(`(skipped on this engine: ${s}, labelled @engines ${label})`);
+        return !label;
+      })
+      .sort((a, b) => (a === 'inline-scripts' ? -1 : b === 'inline-scripts' ? 1 : a.localeCompare(b)));
+  } catch (err) { console.error(err.message); server.close(); process.exit(1); }
   if (!suites.length) { console.error('No test suites found.'); server.close(); process.exit(1); }
 
   const failed = [];

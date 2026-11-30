@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, no browser)
 // Secret scan: no private keys or tokens in any tracked file (the repo is PUBLIC).
 // Values that are public by design are allowed by exact value only:
 //  - Shopify Storefront token (made for browsers, read-only storefront access)

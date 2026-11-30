@@ -3,6 +3,7 @@
 # ================================================================
 # Serves the site from the repo and runs the browser test suite in
 # tests/ (see tests/README.md). A failing test marks the PR red.
+# Also runs after every merge to main (report only).
 # Deploys are unaffected: deploy.yml does not run or ship tests/.
 # ================================================================
 
@@ -10,6 +11,8 @@ name: Website tests
 
 on:
   pull_request:
+    branches: [ main ]
+  push:                # also after every merge, so main itself is checked (report only: deploys don't wait for it)
     branches: [ main ]
   workflow_dispatch:
 
@@ -43,9 +46,10 @@ jobs:
     - name: Run tests
       run: node tests/run-all.js
 
-  # Same browser suites on Firefox and WebKit (Safari's engine). Chromium-only suites are left out:
-  # a11y (axe results are engine-independent), prerender (uses Chrome's
-  # layout-shift API), and the plain-Node suites.
+  # Every browser suite on Firefox and WebKit (Safari's engine). There is no hand-typed list:
+  # --cross-browser runs every tests/*.test.js except the ones whose header says
+  # "@engines: chromium (reason)" or "@engines: node (reason)", so a new suite is included
+  # automatically (QA F12). tests/runner.test.js keeps it that way.
   cross-browser:
     name: Cross-browser tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -75,4 +79,4 @@ jobs:
     - name: Run browser suites on ${{ matrix.browser }}
       env:
         OHS_BROWSER: ${{ matrix.browser }}
-      run: node tests/run-all.js smoke checkout cartlines qa handoff bookform mcart consent state modal inventory mobilenav catalog filters calccards
+      run: node tests/run-all.js --cross-browser

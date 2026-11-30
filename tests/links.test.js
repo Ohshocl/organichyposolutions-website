@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, no browser)
 // Internal links: every local href/src in every page points to a file that exists.
 // Links that were already broken are listed in known-broken-links.json; they are
 // reported but don't fail the run. A NEW broken link fails it, and a listed link

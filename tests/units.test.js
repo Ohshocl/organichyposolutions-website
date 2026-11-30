@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, no browser)
 // UNIT TESTS for business logic, in plain Node (no browser, no server):
 //  1. Catalog pricing tiers (shop/js/product-catalog.js getPricingTier, state rules)
 //  2. Service pricing (calculator.html and book-service.html largeFacilityPricing + PRICING)

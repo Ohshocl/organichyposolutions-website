@@ -1,4 +1,5 @@
 // Part of the OHS browser test suite. Run all with: node tests/run-all.js
+// @engines: chromium (axe-core results do not depend on the browser engine; one run is enough)
 // Automated accessibility check (axe-core, WCAG 2.1 A/AA rules) on every page.
 // Serious and critical problems that already existed are recorded per page in
 // a11y-baseline.json; they're reported but don't fail. A NEW one fails, and one
