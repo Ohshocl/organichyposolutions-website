@@ -24,14 +24,26 @@ const { chromium } = require('./engine'); const { route } = require('./lib');
     return true;
   }
 
-  // 1. products page: first-visit state pop-up
-  { const [c, p, errs] = await open('/products.html', { ohsUserState: null });
+  // 1. products page: NO pop-up on arrival (QA 2026-11-29, D2); the state is asked when a
+  //    Utah-only (EPA) product is added, and choosing Utah finishes that add.
+  { const [c, p, errs] = await open('/products.html', { ohsUserState: null, ohsCart: '[]' });
+    const r0 = await info(p, '#stateModal');
+    ok(r0 && !r0.shown && !r0.navInert, 'products first visit: no state pop-up, page usable');
+    const epaShown = await p.evaluate(() => !!document.querySelector('.product-card[data-product-id="7249401053255"]'));
+    ok(epaShown, 'products first visit: Utah-only EPA products are listed (labelled "Utah Only")');
+    await p.click('.product-card[data-product-id="7249401053255"] button:has-text("Add to Cart")'); await p.waitForTimeout(300);
     const r = await info(p, '#stateModal');
-    ok(r && r.shown && r.role === 'dialog' && r.modal === 'true' && !!r.title && r.focusInside && r.navInert, `products state pop-up: dialog "${r && r.title}", focus inside, page behind unreachable (${JSON.stringify(r)})`);
+    const lead = await p.evaluate(() => (document.getElementById('stateModalLead') || {}).textContent || '');
+    ok(r && r.shown && r.role === 'dialog' && r.modal === 'true' && !!r.title && r.focusInside && r.navInert && /Utah/.test(lead), `adding an EPA product asks for the state: dialog "${r && r.title}", explains Utah-only, focus inside (${JSON.stringify(r)})`);
     ok(await tabStaysInside(p, '#stateModal'), 'products state pop-up: Tab / Shift+Tab stay inside');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     const r2 = await info(p, '#stateModal');
     ok(r2 && !r2.shown && !r2.navInert, 'products state pop-up: Escape closes it and the page is reachable again');
+    await p.click('.product-card[data-product-id="7249401053255"] button:has-text("Add to Cart")'); await p.waitForTimeout(300);
+    await p.selectOption('#modalStateSelect', 'UT'); await p.click('#confirmStateBtn'); await p.waitForTimeout(500);
+    const inCart = await p.evaluate(() => window.getCartItems().some(i => i.productId === '7249401053255'));
+    ok(inCart, 'choosing Utah finishes the add: the EPA product is in the cart');
+    await p.evaluate(() => { localStorage.setItem('ohsCart', '[]'); });
     // cart drawer opened from the floating cart button
     await p.evaluate(() => window.addToCart && window.addToCart('7418569752647', 1)); await p.waitForTimeout(200);
     await p.focus('#floatingCartBtn'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
