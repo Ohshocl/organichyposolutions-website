@@ -199,14 +199,25 @@ function loadCatalog(state) {
 }
 
 // ================================================================ 4. GOOGLE MERCHANT FEED
-// One row per product for sale; nothing that isn't sold (e.g. 500 ppm retail,
-// removed 2026-11-25: "We don't sell 500 ppm retail").
+// Generated from the catalog by .github/scripts/build-merchant-feed.js (QA 2026-11-29: the
+// hand-typed feed had 8 broken image links, a wrong wipes price, 4 IDs that didn't match
+// Shopify and "USDA Certified" on uncertified products). Nothing that isn't sold
+// (e.g. 500 ppm retail, removed 2026-11-25).
 {
-  const { ctx } = loadCatalog();
-  const forSale = Object.values(ctx.window.PRODUCT_CATALOG).filter(p => p.status === 'active');
-  const rows = read('google-merchant-feed.txt').split('\n').slice(1).filter(l => l.trim());
-  ok(rows.length === forSale.length, `merchant feed: one row per product for sale (${rows.length} rows, ${forSale.length} products)`);
-  ok(!rows.some(r => /500\s*ppm/i.test(r)), 'merchant feed: no 500 ppm products');
+  const { build } = require(path.join(ROOT, '.github/scripts/build-merchant-feed.js'));
+  const { text, rows, skipped, active } = build();
+  ok(read('google-merchant-feed.txt') === text, 'merchant feed: file matches the catalog (regenerate: node .github/scripts/build-merchant-feed.js)');
+  ok(rows.length + skipped.length === active.length, `merchant feed: every product for sale is either listed or left out with a reason (${rows.length} listed, ${skipped.length} left out: ${skipped.map(x => x.name + ' — ' + x.reason).join('; ')})`);
+  ok(!rows.some(r => /500\s*ppm/i.test(r.title + r.description)), 'merchant feed: no 500 ppm products');
+  const byId = Object.fromEntries(active.map(p => [p.skus && p.skus.retail, p]));
+  const bad = rows.filter(r => { const p = byId[r.id]; return !p || r.price !== p.pricing.retail.toFixed(2) + ' USD'; });
+  ok(!bad.length, 'merchant feed: every price is the catalog retail price, every id a catalog retail SKU' + (bad.length ? ': ' + bad.map(r => r.id).join(', ') : ''));
+  const missingImg = rows.filter(r => !require('fs').existsSync(path.join(ROOT, decodeURIComponent(r.image_link.replace('https://organichyposolutions.com/', '')))));
+  ok(!missingImg.length, 'merchant feed: every image link is a file on the site' + (missingImg.length ? ': ' + missingImg.map(r => r.id).join(', ') : ''));
+  const falseOrganic = rows.filter(r => /USDA/i.test(r.title) && byId[r.id].type !== 'usda-only');
+  ok(!falseOrganic.length, 'merchant feed: "USDA" only on USDA Certified Organic products' + (falseOrganic.length ? ': ' + falseOrganic.map(r => r.id).join(', ') : ''));
+  const utahLeak = rows.filter(r => byId[r.id].type === 'epa' && r.shipping !== 'US:UT::0 USD');
+  ok(!utahLeak.length, 'merchant feed: Utah-only EPA products ship to Utah only');
 }
 
 // ================================================================ 5. SITE FACTS
