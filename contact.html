@@ -753,7 +753,11 @@
         var q = new URLSearchParams(location.search), sel = document.getElementById('inq-type');
         var TYPES = { 'bulk': 'Bulk / wholesale order', 'wholesale': 'Bulk / wholesale order', 'white-label': 'White label products', 'service': 'Service quote', 'product': 'Product question' };
         if (TYPES[q.get('type')]) sel.value = TYPES[q.get('type')];
-        function syncSubject() { document.getElementById('inq-subject').value = (sel.value ? sel.value + ' - ' : '') + 'Website inquiry - Organic HypoSolutions'; }
+        var SLUG = { 'Bulk / wholesale order': 'bulk', 'White label products': 'white-label', 'Service quote': 'service', 'Product question': 'product', 'Other': 'other' };
+        function syncSubject() {
+            document.getElementById('inq-subject').value = (sel.value ? sel.value + ' - ' : '') + 'Website inquiry - Organic HypoSolutions';
+            document.getElementById('inq-redirect').value = 'https://organichyposolutions.com/contact.html?sent=1' + (SLUG[sel.value] ? '&inquiry=' + SLUG[sel.value] : '') + '#inquiry';
+        }
         sel.addEventListener('change', syncSubject); syncSubject();
         if (q.get('sent') === '1') {
             var ok = document.getElementById('inquirySent'); ok.classList.remove('d-none'); form.classList.add('d-none');
