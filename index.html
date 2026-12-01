@@ -553,6 +553,7 @@
                             <input type="checkbox" name="botcheck" class="d-none" tabindex="-1" autocomplete="off">
                             <h4 class="fw-bold text-center mb-3">Request a free quote</h4>
                             <div id="homeQuoteSuccess" class="alert alert-success text-center d-none" role="status">Thanks! We received your request and will call you back within 1 business day.</div>
+                            <div id="homeQuoteError" class="alert alert-danger text-center d-none" role="alert">Sorry, we couldn't send your request. Please try again, or call <a href="tel:+18017125663">(801) 712-5663</a>.</div>
                             <div class="row g-2">
                                 <div class="col-md-4">
                                     <label for="hq-name" class="visually-hidden">Name</label>
@@ -693,12 +694,32 @@
 
     <!-- HOMEPAGE JAVASCRIPT -->
     <script>
-    // Homepage quote form: show confirmation after Web3Forms redirects back (?quote=sent)
+    // Homepage quote form (QA 2026-11-30, F02): sends with fetch and shows the confirmation
+    // only when the form service confirms it received the request (window.ohsSubmitLeadForm
+    // in analytics.js, which also counts the lead). A failed send shows an error and keeps
+    // what was typed. Without JavaScript the form posts normally and the service
+    // redirects back with ?quote=sent, which shows the same confirmation (not counted).
     (function() {
-        if (window.location.search.indexOf('quote=sent') === -1) return;
         document.addEventListener('DOMContentLoaded', function() {
-            var msg = document.getElementById('homeQuoteSuccess');
-            if (msg) msg.classList.remove('d-none');
+            var form = document.getElementById('homeQuoteForm');
+            var ok = document.getElementById('homeQuoteSuccess');
+            var err = document.getElementById('homeQuoteError');
+            if (window.location.search.indexOf('quote=sent') !== -1 && ok) ok.classList.remove('d-none');
+            if (!form) return;
+            form.addEventListener('submit', function(e) {
+                if (typeof window.ohsSubmitLeadForm !== 'function') return;   // normal post
+                e.preventDefault();
+                var btn = form.querySelector('button[type="submit"]');
+                var label = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…'; }
+                if (ok) ok.classList.add('d-none');
+                if (err) err.classList.add('d-none');
+                window.ohsSubmitLeadForm(form, { leadType: 'homepage_quote' }).then(function(r) {
+                    if (btn) { btn.disabled = false; btn.innerHTML = label; }
+                    if (r.ok) { form.reset(); if (ok) ok.classList.remove('d-none'); }
+                    else if (err) { err.classList.remove('d-none'); }
+                });
+            });
         });
     })();
     </script>

@@ -982,39 +982,67 @@ function setupAutomaticTracking() {
 // =============================================================================
 
 // =============================================================================
-// CONFIRMED CONVERSIONS (QA 2026-11-29, D5)
-// A lead counts only when the form service has received the message: it then
-// redirects back to the page with a flag (?quote=sent, ?success=true, ?sent=1).
-// Clicking "Send" is not a lead. One event per submission (reloads don't repeat
-// it), the form type only, never names, emails or phone numbers. Nothing is
-// recorded unless the visitor accepted analytics cookies.
+// CONFIRMED LEADS (QA 2026-11-29 D5; QA 2026-11-30 F02)
+// The three lead forms (homepage quote, contact inquiry, service booking) send with
+// fetch to the form service, through submitLeadForm below. A lead counts only when
+// the service answers that it received the message ({ success: true }). Clicking
+// "Send" is not a lead, and a failed send keeps what the visitor typed.
+// Each submission gets a random ID (no personal data) that goes with the message
+// and with the lead event, so the same submission is never counted twice while two
+// real submissions always count as two. The event carries the form type only, never
+// names, emails or phone numbers, and nothing is recorded unless the visitor
+// accepted analytics cookies.
+// Without JavaScript (or if this file is blocked) the forms still post the normal
+// way and the service redirects back to a confirmation; that path is not counted.
 // =============================================================================
 function analyticsAllowed() {
     return typeof gtag !== 'undefined' && (!ANALYTICS_CONFIG.COOKIE_CONSENT || getConsent() === 'granted');
 }
-var LEAD_PAGES = [
-    { page: /\/(index\.html)?$/,         flag: 'quote',   value: 'sent', type: 'homepage_quote' },
-    { page: /\/book-service\.html$/,     flag: 'success', value: 'true', type: 'service_booking' },
-    { page: /\/contact\.html$/,          flag: 'sent',    value: '1',    type: 'contact_inquiry' }
-];
-function trackConfirmedLead() {
-    var q = new URLSearchParams(window.location.search);
-    var match = LEAD_PAGES.filter(function (l) { return l.page.test(window.location.pathname) && q.get(l.flag) === l.value; })[0];
-    if (!match || !analyticsAllowed()) return null;
-    var key = 'ohs_lead_' + window.location.pathname + window.location.search;
-    try { if (sessionStorage.getItem(key)) return null; sessionStorage.setItem(key, '1'); } catch (e) { /* storage blocked: still count once per page view */ }
-    var detail = (q.get('inquiry') || '').replace(/[^a-z-]/g, '').slice(0, 30);   // contact form type slug only
-    gtag('event', 'generate_lead', { lead_type: match.type, inquiry_type: detail || undefined, source_page: window.location.pathname });
-    // Remove the flag once the page has shown its confirmation, so a reload, a bookmark or a
-    // shared link can't count the same lead again (each real submission redirects with it anew).
-    window.addEventListener('load', function () {
-        setTimeout(function () {
-            try { q.delete(match.flag); q.delete('inquiry'); var rest = q.toString();
-                history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : '') + window.location.hash); } catch (e) { /* ignore */ }
-        }, 0);
-    });
-    return match.type;
+var LEAD_FORM_ENDPOINT = 'https://api.web3forms.com/submit';
+var LEAD_FORM_TIMEOUT_MS = 20000;
+function newSubmissionId() {
+    try { if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID(); } catch (e) { /* fall through */ }
+    return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 }
+function trackConfirmedLead(leadType, detail, submissionId) {
+    if (!leadType || !submissionId || !analyticsAllowed()) return null;
+    var key = 'ohs_lead_' + submissionId;
+    try { if (sessionStorage.getItem(key)) return null; sessionStorage.setItem(key, '1'); } catch (e) { /* storage blocked: the ID still makes it one event */ }
+    var slug = String(detail || '').replace(/[^a-z-]/g, '').slice(0, 30);   // form type slug only
+    gtag('event', 'generate_lead', { lead_type: leadType, inquiry_type: slug || undefined, source_page: window.location.pathname, lead_id: submissionId });
+    return leadType;
+}
+/**
+ * Send a lead form to the form service and count the lead only if it confirms.
+ * @param {HTMLFormElement} form
+ * @param {{leadType: string, detail?: string}} opts
+ * @returns {Promise<{ok: boolean, id: string, error: string}>} never rejects
+ */
+function submitLeadForm(form, opts) {
+    opts = opts || {};
+    var id = newSubmissionId();
+    var data;
+    try {
+        data = new FormData(form);
+        data.delete('redirect');            // the redirect is only for the no-JavaScript path
+        data.set('submission_id', id);
+    } catch (e) { return Promise.resolve({ ok: false, id: id, error: 'form could not be read' }); }
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) { try { controller.abort(); } catch (e) { /* ignore */ } } }, LEAD_FORM_TIMEOUT_MS);
+    return fetch(LEAD_FORM_ENDPOINT, { method: 'POST', headers: { 'Accept': 'application/json' }, body: data, signal: controller ? controller.signal : undefined })
+        .then(function (res) {
+            return res.json().catch(function () { return null; }).then(function (json) {
+                if (res.ok && json && json.success === true) {
+                    trackConfirmedLead(opts.leadType, opts.detail, id);
+                    return { ok: true, id: id, error: '' };
+                }
+                return { ok: false, id: id, error: (json && json.message) || ('HTTP ' + res.status) };
+            });
+        })
+        .catch(function (err) { return { ok: false, id: id, error: (err && err.message) || 'network error' }; })
+        .then(function (result) { clearTimeout(timer); return result; });
+}
+window.ohsSubmitLeadForm = submitLeadForm;
 function trackCtaLinks() {
     document.addEventListener('click', function (e) {
         var a = e.target.closest && e.target.closest('[data-cta]');
@@ -1047,7 +1075,6 @@ function initializeAnalytics() {
         SessionTracking.sessionStart();
 
         trackCtaLinks();
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', trackConfirmedLead); else trackConfirmedLead();
 
         // Global error handler
         window.addEventListener('error', function(event) {
@@ -1086,6 +1113,7 @@ window.OHSAnalytics = {
     geo: GeoTracking,
     conversions: ConversionTracking,
     trackConfirmedLead: trackConfirmedLead,
+    submitLeadForm: submitLeadForm,
     interactions: InteractionTracking,
     services: ServiceTracking,
     errors: ErrorTracking,
