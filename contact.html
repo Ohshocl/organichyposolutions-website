@@ -281,6 +281,7 @@
                     <h2 class="fw-bold text-center mb-2">Send Us a Message</h2>
                     <p class="text-center text-muted mb-4">Bulk and wholesale orders, white label products, service quotes or product questions. We reply by email or phone.</p>
                     <div id="inquirySent" class="alert alert-success text-center d-none" role="status" tabindex="-1"><i class="fas fa-check-circle me-2"></i>Thanks! We received your message and will get back to you within 1 business day.</div>
+                    <div id="inquiryError" class="alert alert-danger text-center d-none" role="alert" tabindex="-1">Sorry, we couldn't send your message. Please try again, or email or call us using the details above.</div>
                     <form id="inquiryForm" class="p-4 bg-white rounded-4 shadow-sm" action="https://api.web3forms.com/submit" method="POST">
                         <input type="hidden" name="access_key" value="d2863ce3-70c1-48cf-bd78-ba381aac2d83">
                         <input type="hidden" name="subject" id="inq-subject" value="Website inquiry - Organic HypoSolutions">
@@ -763,9 +764,26 @@
             var ok = document.getElementById('inquirySent'); ok.classList.remove('d-none'); form.classList.add('d-none');
             setTimeout(function () { ok.focus(); }, 50);
         }
+        // Sends with fetch (QA 2026-11-30, F02): the confirmation shows, and the lead is
+        // counted, only when the form service confirms it received the message. A failed
+        // send shows an error and keeps what was typed. Without JavaScript the form posts
+        // normally and the service redirects back with ?sent=1 (not counted).
         form.addEventListener('submit', function (e) {
             if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); return; }
-            var b = document.getElementById('inq-submit'); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…';
+            var b = document.getElementById('inq-submit'), label = b.innerHTML, err = document.getElementById('inquiryError');
+            b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sending…';
+            if (typeof window.ohsSubmitLeadForm !== 'function') return;   // normal post
+            e.preventDefault();
+            err.classList.add('d-none');
+            window.ohsSubmitLeadForm(form, { leadType: 'contact_inquiry', detail: SLUG[sel.value] || '' }).then(function (r) {
+                b.disabled = false; b.innerHTML = label;
+                if (r.ok) {
+                    var ok = document.getElementById('inquirySent'); ok.classList.remove('d-none'); form.classList.add('d-none'); form.reset();
+                    setTimeout(function () { ok.focus(); }, 50);
+                } else {
+                    err.classList.remove('d-none'); setTimeout(function () { err.focus(); }, 50);
+                }
+            });
         });
     })();
     </script>
