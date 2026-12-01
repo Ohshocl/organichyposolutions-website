@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, no browser)
 // CLAIMS SCAN: keeps product claims within the EPA registration (Sani-TEST, EPA
 // Reg. No. 97801-1) and the Change Request Part G rules. See docs/approved-claims.md
 // for the wording that IS allowed.

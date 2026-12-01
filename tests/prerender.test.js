@@ -1,4 +1,5 @@
 // Part of the OHS browser test suite. Run all with: node tests/run-all.js
+// @engines: chromium (uses Chrome's layout-shift PerformanceObserver API)
 // Build-time nav/footer (.github/scripts/prerender-templates.js, run by deploy.yml)
 //  - the build step fills each page's placeholders once, exactly, and is safe to re-run
 //  - a pre-rendered page looks the same as the runtime-loaded page (nav + footer pixels)

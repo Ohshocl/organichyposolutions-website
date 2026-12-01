@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, no browser)
 // SEO URL CHECKS (QA M10). Google Search Console showed pages left out of the index.
 // Two mold city pages had canonical links to URLs that don't exist (404), which tells
 // Google to index a missing page instead. This suite checks, for every public page:

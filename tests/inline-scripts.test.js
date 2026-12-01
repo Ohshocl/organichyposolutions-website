@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Every inline <script> in every page parses (audit, CI section).
+// @engines: node (plain Node, no browser)
 // The deploy only checks .js files; a syntax error inside a page would otherwise go live.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = process.env.SITE_ROOT || path.join(__dirname, '..');

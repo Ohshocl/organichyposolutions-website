@@ -1,4 +1,5 @@
 // Part of the OHS browser test suite. Run all with: node tests/run-all.js
+// @engines: chromium (measures CLS with Chrome's layout-shift PerformanceObserver API)
 // LAYOUT SHIFT (CLS): Lighthouse measured CLS ~0.20 on every page (target <= 0.10).
 // The cause was an always-running promo-banner shimmer that animated `left`, which
 // re-runs layout on every frame. This suite keeps that from coming back:

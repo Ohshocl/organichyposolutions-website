@@ -1,4 +1,5 @@
 // Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, no browser)
 // Privacy: the chemist is referred to only as "our chemist" (Anthony, 2026-11-27).
 // No page, script or template may contain his name, contact details, education,
 // employers, or describe him as owner of the manufacturer. labels/ (physical
