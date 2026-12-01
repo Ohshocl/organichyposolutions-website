@@ -216,8 +216,8 @@ function loadCatalog(state) {
   ok(!missingImg.length, 'merchant feed: every image link is a file on the site' + (missingImg.length ? ': ' + missingImg.map(r => r.id).join(', ') : ''));
   const falseOrganic = rows.filter(r => /USDA/i.test(r.title) && byId[r.id].type !== 'usda-only');
   ok(!falseOrganic.length, 'merchant feed: "USDA" only on USDA Certified Organic products' + (falseOrganic.length ? ': ' + falseOrganic.map(r => r.id).join(', ') : ''));
-  const utahLeak = rows.filter(r => byId[r.id].type === 'epa' && r.shipping !== 'US:UT::0 USD');
-  ok(!utahLeak.length, 'merchant feed: Utah-only EPA products ship to Utah only');
+  // Shipping is calculated at checkout in Shopify (Anthony, 2026-12-01): the feed must not state a price
+  ok(!/\tshipping(\t|\n)/.test(read('google-merchant-feed.txt').split('\n')[0] + '\n'), 'merchant feed: no shipping price (rates come from Shopify / Merchant Center settings)');
 }
 
 // ================================================================ 5. SITE FACTS
