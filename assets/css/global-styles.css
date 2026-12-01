@@ -950,3 +950,17 @@ footer a:hover {
     .cookie-banner { left: 0.5rem; right: 0.5rem; bottom: 0.5rem; max-width: none; }
 }
 @media print { .cookie-banner { display: none !important; } }
+
+/* ==========================================================================
+   ICON SPACE (QA 2026-11-29, D6). Font Awesome now loads without blocking the
+   first paint, and its font uses font-display:block, so icons arrive a moment
+   later. Reserving their width here (this file loads first) stops text and
+   buttons from shifting when they appear (was CLS 0.105 on the disinfection
+   page). .fa-li keeps Font Awesome's own list-icon width.
+   ========================================================================== */
+.fa:not(.fa-li), .fas:not(.fa-li), .far:not(.fa-li), .fab:not(.fa-li),
+.fa-solid:not(.fa-li), .fa-regular:not(.fa-li), .fa-brands:not(.fa-li) {
+    display: inline-block;
+    width: 1.25em;
+    text-align: center;
+}
