@@ -1082,19 +1082,16 @@
                 return;
             }
 
-            const invStatus = stockStatusFor(productId);
-            if (!invStatus.canPurchase) {
-                if (window.showNotification) window.showNotification('Sorry, this product is currently out of stock.', 'error');
-                return;
-            }
-
+            // Stock for the exact option being bought, counting what's already in the
+            // cart (shared rule in shopify-client.js; unknown stock never blocks)
             const quantity = productQuantities[productId] || 1;
-            if (invStatus.quantity !== null && quantity > invStatus.quantity) {
-                if (window.showNotification) window.showNotification(`Only ${invStatus.quantity} available. Please reduce quantity.`, 'warning');
+            const isSubscription = document.getElementById(`subscribe-${productId}`)?.checked || false;
+            const stock = window.checkAddToCart ? window.checkAddToCart(productId, quantity, isSubscription) : { ok: true };
+            if (!stock.ok) {
+                if (window.showNotification) window.showNotification(stock.message, stock.reason === 'not-enough' ? 'warning' : 'error');
                 return;
             }
 
-            const isSubscription = document.getElementById(`subscribe-${productId}`)?.checked || false;
             const success = window.addToCart ? window.addToCart(productId, quantity, isSubscription) : false;
             if (!success) {
                 if (window.showNotification) window.showNotification('Could not add to cart. Please try again.', 'error');

@@ -811,6 +811,19 @@
                 return;
             }
 
+            // Only products that are for sale, and stock for the exact option being
+            // bought counting what's already in the cart (shared rule in
+            // shopify-client.js; unknown stock never blocks)
+            if (window.isProductActive && !window.isProductActive(product)) {
+                if (window.showNotification) window.showNotification(product.name + ' is not available yet.', 'warning');
+                return;
+            }
+            var stock = window.checkAddToCart ? window.checkAddToCart(productId, qty, isSub) : { ok: true };
+            if (!stock.ok) {
+                if (window.showNotification) window.showNotification(stock.message, stock.reason === 'not-enough' ? 'warning' : 'error');
+                return;
+            }
+
             // Add through cart.js (the one cart for the whole site): it applies the
             // Utah-only check, merges quantities, reprices at wholesale, saves and
             // shows the "Added to cart" notification.

@@ -12,6 +12,8 @@
  *   window.fetchInventory([ids])     — returns inventory cache object
  *   window.getInventoryStatus(id)    — returns status object for one product
  *   window.refreshInventory()        — force-refresh, bypasses cache
+ *   window.checkAddToCart(id, qty, isSub) — the add-to-cart stock rule (exact variant,
+ *                                      cart + new quantity, backorder ok, unknown never blocks)
  *
  * Dependencies:
  *   - product-catalog.js must load BEFORE this file
@@ -297,6 +299,51 @@
     window.isVariantAvailable = function (productId, variantId) {
         var s = window.getVariantStatus(productId, variantId, 1);
         return s.state !== 'unavailable';
+    };
+
+    /**
+     * The ONE add-to-cart stock rule (QA 2026-11-30, F07), used by the products page
+     * and the homepage Quick Add. Checks the EXACT variant that will be bought, for
+     * the COMBINED quantity: what's already on that cart line (same product, same
+     * one-time/subscription choice, as cart.js merges them) plus what's being added.
+     * The combined amount decides retail vs wholesale, like the cart does.
+     * Backorder ("continue selling when out of stock") is allowed; unknown, loading
+     * or old stock never blocks (Shopify confirms at checkout).
+     * @returns {{ok, known, reason, message, variantId, tierKey, inCart, total}}
+     *   reason: '' | 'inactive' | 'unavailable' | 'not-enough'
+     */
+    window.checkAddToCart = function (productId, quantity, isSubscription) {
+        var product = window.findProduct ? window.findProduct(productId) : null;
+        if (!product || (window.isProductActive && !window.isProductActive(product))) {
+            return { ok: false, known: true, reason: 'inactive', message: 'This product is not available yet.', variantId: null, tierKey: null, inCart: 0, total: 0 };
+        }
+        var sub = isSubscription === true;
+        var add = Math.max(1, parseInt(quantity, 10) || 1);
+        var inCart = 0;
+        if (typeof window.getCartItems === 'function') {
+            window.getCartItems().forEach(function (line) {
+                if (String(line.productId) === String(product.id) && (line.isSubscription === true) === sub) inCart += Number(line.quantity) || 0;
+            });
+        }
+        var total = inCart + add;
+        var tier = window.getPricingTier ? window.getPricingTier(product.id, total, sub) : null;
+        var variantId = tier ? tier.variantId : null;
+        var result = { ok: true, known: false, reason: '', message: '', variantId: variantId, tierKey: tier ? tier.tierKey : null, inCart: inCart, total: total };
+        if (!variantId) return result;   // can't tell which variant: don't block
+
+        var s = window.getVariantStatus(product.id, variantId, total);
+        result.known = s.known;
+        if (!s.known) return result;
+        var label = { wholesale: 'wholesale', retailSubscription: 'Subscribe & Save', wholesaleSubscription: 'wholesale subscription' }[result.tierKey] || '';
+        if (s.state === 'unavailable') {
+            result.ok = false; result.reason = 'unavailable';
+            result.message = 'Sorry, ' + (label ? 'the ' + label + ' option for ' : '') + product.name + ' is out of stock right now.';
+        } else if (!s.enough) {
+            result.ok = false; result.reason = 'not-enough';
+            result.message = 'Only ' + s.quantity + ' available' + (label ? ' at ' + label + ' pricing' : '') +
+                (inCart ? ' (you already have ' + inCart + ' in your cart)' : '') + '. Please reduce the quantity.';
+        }
+        return result;
     };
 
     /** Last stock-check error (null if the last check worked). */
