@@ -49,7 +49,7 @@
             certifications: ['EPA #97801-1-105539'],
             epaNumber: '97801-1-105539',
             usdaNumber: null,
-            description: 'Professional-strength ready-to-use hypochlorous acid cleaner and disinfectant. Kills 99.9% of bacteria and viruses on hard, non-porous surfaces in 10 minutes. No rinsing necessary, even on food contact surfaces. Perfect for homes, offices, restaurants, and healthcare facilities. No harsh chemicals, no toxic fumes. Simply spray and wipe. EPA registered (#97801-1-105539). Made in Utah, USA.',
+            description: 'Professional-strength ready-to-use hypochlorous acid cleaner and disinfectant. Kills 99.9% of bacteria and viruses on hard, non-porous surfaces in 10 minutes. No rinsing necessary, even on food contact surfaces. Perfect for homes, offices, restaurants, and healthcare facilities. No harsh chemicals, no harsh fumes. Simply spray and wipe. EPA registered (#97801-1-105539). Made in Utah, USA.',
             restrictions: {
                 states: ['UT'],
                 reason: 'EPA registration limited to Utah'
@@ -149,7 +149,7 @@
             certifications: ['USDA Organic', 'Certified Organic by OTCO'],
             epaNumber: null,
             usdaNumber: 'Z-699995-2008',
-            description: 'Professional-strength ready-to-use hypochlorous acid cleaner. No rinsing necessary, even on food contact surfaces. Perfect for homes, offices, restaurants, and healthcare facilities. No harsh chemicals, no toxic fumes. Simply spray and wipe. USDA Certified Organic. Certified Organic by OTCO. Ships nationwide. Made in Utah, USA.',
+            description: 'Professional-strength ready-to-use hypochlorous acid cleaner. No rinsing necessary, even on food contact surfaces. Perfect for homes, offices, restaurants, and healthcare facilities. No harsh chemicals, no harsh fumes. Simply spray and wipe. USDA Certified Organic. Certified Organic by OTCO. Ships nationwide. Made in Utah, USA.',
             restrictions: null,
             pricing: {
                 retail: 19.99,
