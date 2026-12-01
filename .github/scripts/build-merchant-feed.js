@@ -16,7 +16,10 @@
 // - "USDA Certified Organic" only for products whose catalog type is usda-only
 // - image must be a real PNG/JPEG/WebP file on the site, or the product is LEFT OUT with a
 //   reason (Google rejects items without a valid image; e.g. the 1 gal organic image is a PDF)
-// - Utah-only (EPA) products: shipping limited to Utah
+// - no shipping column: shipping is calculated at checkout in Shopify (not free), so Merchant
+//   Center must take rates from its account shipping settings / the Shopify channel, never from
+//   a price typed here. Utah-only shipping for EPA products is enforced by Shopify's
+//   'EPA – Utah only' delivery profile and the site's cart.
 // - no GTIN: identifier_exists = no (brand + MPN identify the product)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..', '..');
@@ -55,7 +58,7 @@ function build() {
   const w = loadCatalog();
   const active = Object.values(w.PRODUCT_CATALOG).filter(p => (w.isProductActive ? w.isProductActive(p) : p.status === 'active'));
   const cols = ['id', 'title', 'description', 'link', 'image_link', 'availability', 'price', 'brand', 'condition', 'identifier_exists', 'mpn',
-                'google_product_category', 'product_type', 'shipping_weight', 'item_group_id', 'shipping'];
+                'google_product_category', 'product_type', 'shipping_weight', 'item_group_id'];
   const rows = [], skipped = [];
   for (const p of active) {
     const problem = imageProblem(p.image);
@@ -63,14 +66,12 @@ function build() {
     const sku = p.skus && p.skus.retail, price = p.pricing && p.pricing.retail;
     if (!sku || typeof price !== 'number') { skipped.push({ id: p.id, name: p.name, reason: 'no retail SKU or price in the catalog' }); continue; }
     const meta = (BY_USE.find(([re]) => re.test(p.name)) || [null, META[p.type] || META['non-registered']])[1];
-    const utahOnly = p.restrictions && Array.isArray(p.restrictions.states) && p.restrictions.states.length === 1 && p.restrictions.states[0] === 'UT';
     rows.push({
       id: sku, title: clean(p.name), description: clean(p.description), link: SITE + 'products.html',
       image_link: SITE + p.image.split('/').map(encodeURIComponent).join('/'), availability: 'in stock',
       price: price.toFixed(2) + ' USD', brand: 'Organic HypoSolutions', condition: 'new', identifier_exists: 'no', mpn: sku,
       google_product_category: meta.category, product_type: meta.type,
       shipping_weight: p.weight ? p.weight + ' lb' : '', item_group_id: 'ohs-' + slug(p.shortName || p.name),
-      shipping: utahOnly ? 'US:UT::0 USD' : 'US:::0 USD',
     });
   }
   const text = [cols.join('\t')].concat(rows.map(r => cols.map(c => clean(r[c])).join('\t'))).join('\n') + '\n';
