@@ -116,6 +116,25 @@ const SERUM = '7249401348167', LAUNDRY32 = '7249400004679', USDA32 = '7418569752
     ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.join('; ') : ''));
     await c.close(); }
 
+  // Malformed #fragment (audit A05): "#%ZZ" made decodeURIComponent throw, which stopped the
+  // catalog set-up half way (filters, counts and stock never ran). Must load normally instead.
+  for (const frag of ['#%ZZ', '#%E0%A4%A', '#%']) {
+    const [c] = await ctxFor('UT', { soldOut: [String(W.PRODUCT_CATALOG[SERUM].shopifyVariants.retail)] });
+    const [p, errs] = await open(c, '?cert=epa' + frag);
+    ok(!errs.length, `malformed fragment ${frag}: no page errors` + (errs.length ? ': ' + errs.join('; ') : ''));
+    ok(JSON.stringify((await shown(p)).sort()) === JSON.stringify(['7249401053255', '7249401086023']) && /Showing 2 of 8/.test(await status(p)), `malformed fragment ${frag}: URL filters still applied and counted ("${await status(p)}")`);
+    await p.selectOption('#filterCert', ''); await p.waitForTimeout(400);
+    ok((await shown(p)).length === ACTIVE.length && /Out of Stock/.test(await p.locator(`[data-card-for="${SERUM}"]`).textContent()), `malformed fragment ${frag}: filters still work and stock still loads`);
+    await c.close();
+  }
+  // Normal anchors still jump to their section, plain or percent-encoded
+  for (const frag of ['#skin-care', '#skin%2Dcare']) {
+    const [c] = await ctxFor('UT'); const [p, errs] = await open(c, frag);
+    const [top, y] = await p.evaluate(() => [Math.round(document.getElementById('skin-care').getBoundingClientRect().top), Math.round(scrollY)]);
+    ok(!errs.length && y > 300 && top >= 0 && top < 450, `${frag} still scrolls to the Skin Care section (scrolled ${y}px, section top at ${top}px, below the sticky bar)`);
+    await c.close();
+  }
+
   // Quantity kept through filters, sorting and stock arriving; correct cart price + variant
   { const [c] = await ctxFor('UT', { soldOut: [String(W.PRODUCT_CATALOG[SERUM].shopifyVariants.retail)] }); const [p, errs] = await open(c);
     await p.waitForTimeout(600);

@@ -485,7 +485,8 @@ console.log('🎉 OHS Global Scripts loaded.');
     var KEY = 'ohsUserState', COOKIE = 'ohs_user_state', DAYS = 365;
     function readCookie() {
         var m = document.cookie.match(/(?:^|;\s*)ohs_user_state=([^;]*)/);
-        return m ? decodeURIComponent(m[1]) : null;
+        if (!m) return null;
+        try { return decodeURIComponent(m[1]); } catch (e) { return null; }   // a mangled cookie must not stop the page (audit A05)
     }
     function writeCookie(v) {
         var d = new Date(); d.setTime(d.getTime() + DAYS * 864e5);

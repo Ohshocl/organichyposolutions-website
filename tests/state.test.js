@@ -63,5 +63,12 @@ const EPA = '7249401053255', USDA = '7418569752647';
     ok(g.s === 'UT' && g.ck === 'UT', `saved choice wins over an old cookie, cookie fixed (${JSON.stringify(g)})`);
     await c.close(); }
 
+  // 6. mangled cookie (audit A05): "%ZZ" can't be decoded; treated as "no state", page keeps working
+  { const c = await ctxWith(); await c.addCookies([{ name: 'ohs_user_state', value: '%ZZ', url: B }]);
+    const [p, errs] = await page(c, '/products.html');
+    const g = await p.evaluate(() => { try { return { s: window.getUserState(), cards: document.querySelectorAll('[data-card-for]').length }; } catch (e) { return { threw: e.message }; } });
+    ok(!g.threw && !g.s && g.cards > 0 && !errs.length, `mangled state cookie: no state, catalog drawn, no errors (${JSON.stringify(g)} ${errs.join('|')})`);
+    await c.close(); }
+
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0; await b.close();
 })();

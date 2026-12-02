@@ -313,6 +313,13 @@
         let currentFilters    = null; // set on load from the URL (shop/js/catalog-filters.js)
         const FDA_STATEMENT = 'These statements have not been evaluated by the Food and Drug Administration. Products are not intended to diagnose, treat, cure, or prevent any disease.';
 
+        // The element id in a URL fragment ("#skin-care" -> "skin-care"), or '' when there is
+        // none or it can't be decoded (malformed percent-encoding such as "#%ZZ" throws URIError)
+        function safeFragmentId(hash) {
+            if (!hash || hash.length < 2) return '';
+            try { return decodeURIComponent(hash.slice(1)); } catch (e) { return ''; }
+        }
+
         // Which product-line section a card belongs to (its home in the grouped view)
         function lineOf(p) {
             if (p.type === 'epa') return 'epa';
@@ -678,8 +685,11 @@
             container.innerHTML = html;
 
             // Sections above are drawn after load, so the browser can't jump to them on its own
-            if (location.hash && location.hash.length > 1) {
-                const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+            // A malformed fragment (e.g. #%ZZ from a mangled link) can't be decoded:
+            // skip the jump and carry on, so the rest of the catalog still sets up (audit A05)
+            const fragmentId = safeFragmentId(location.hash);
+            if (fragmentId) {
+                const target = document.getElementById(fragmentId);
                 if (target && container.contains(target)) target.scrollIntoView();
             }
 
