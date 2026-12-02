@@ -54,6 +54,21 @@ const clsProbe = () => { window.__cls = 0; new PerformanceObserver(l => { l.getE
 
 (async () => {
   const b = await chromium.launch();
+  // Pixels that differ by more than 8 colour steps (of 255) in any channel. Otherwise identical
+  // renders differ by anti-aliasing at the edge of the translucent state button (up to ~6 pixels,
+  // up to 10 steps) and the comparison counts more than 30 such pixels as a real difference.
+  // A missing icon, a changed colour or different text differs in hundreds of pixels.
+  async function visibleDiff(page, bufA, bufB) {
+    return page.evaluate(async ([a, b]) => {
+      const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'data:image/png;base64,' + src; });
+      const [ia, ib] = await Promise.all([load(a), load(b)]);
+      if (ia.width !== ib.width || ia.height !== ib.height) return Infinity;
+      const px = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return x.getImageData(0, 0, img.width, img.height).data; };
+      const da = px(ia), db = px(ib); let n = 0;
+      for (let i = 0; i < da.length; i += 4) if (Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2])) > 8) n++;
+      return n;
+    }, [bufA.toString('base64'), bufB.toString('base64')]);
+  }
   const PAGES = ['index.html', 'about.html', 'products.html', 'cart.html', 'calculator.html', 'book-service.html'];
   const mk = async (prerendered, js = true) => {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, javaScriptEnabled: js, reducedMotion: 'reduce' });
@@ -85,9 +100,12 @@ const clsProbe = () => { window.__cls = 0; new PerformanceObserver(l => { l.getE
     for (const id of ['nav-placeholder', 'footer-placeholder']) {
       // Compare only once fonts (incl. the icon font) are loaded in both, so both shots show the finished nav
       for (const pg of [pl, pp]) await pg.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
+      // Park the pointer away from the nav first: the state button lightens on :hover, and an
+      // idle pointer resting on it in one tab made this comparison fail about 1 run in 6.
+      for (const pg of [pl, pp]) { await pg.mouse.move(5, 895); await pg.waitForTimeout(250); }
       const a = await pl.locator('#' + id).screenshot({ animations: 'disabled' }).catch(() => null);
       const c = await pp.locator('#' + id).screenshot({ animations: 'disabled' }).catch(() => null);
-      if (!a || !c || !a.equals(c)) differ.push(`${f} #${id}`);
+      if (!a || !c || (!a.equals(c) && (await visibleDiff(pl, a, c)) > 30)) differ.push(`${f} #${id}`);
     }
     await pn.goto(`${B}/${f}`, { waitUntil: 'load' });
     const n = await pn.evaluate(() => ({ links: document.querySelectorAll('#nav-placeholder a[href]').length, foot: document.querySelectorAll('#footer-placeholder a[href]').length }));
