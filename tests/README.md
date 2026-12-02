@@ -1,6 +1,6 @@
 # OHS website tests
 
-Browser tests for the site, run automatically on every pull request (.github/workflows/tests.yml).
+Browser tests for the site, run automatically on every pull request (.github/workflows/tests.yml) and again on every merge to main, where the deploy waits for them to pass (deploy.yml).
 This folder is **not deployed** (deploy.yml excludes `tests/`).
 
 Run locally from the repo root:
@@ -26,6 +26,7 @@ are served from node_modules (same versions as the CDN links); all other outside
 | bookform | Booking form inline errors, field checks, spam trap, keyboard cards (audit R16) |
 | mcart | Cart button stays visible in the phone menu bar |
 | consent | Cookie banner: nothing sent to Google before Accept; Decline; Cookie settings |
+| release | The deploy only publishes a commit after the full test workflow passed on that same commit; no override lets it run after a failure; stale commits are not published (audit A04) |
 
 ## Rules
 
