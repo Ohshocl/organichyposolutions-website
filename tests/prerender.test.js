@@ -83,6 +83,8 @@ const clsProbe = () => { window.__cls = 0; new PerformanceObserver(l => { l.getE
       if (mode === 'runtime') clsLive += s.cls; else clsPre += s.cls;
     }
     for (const id of ['nav-placeholder', 'footer-placeholder']) {
+      // Compare only once fonts (incl. the icon font) are loaded in both, so both shots show the finished nav
+      for (const pg of [pl, pp]) await pg.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
       const a = await pl.locator('#' + id).screenshot({ animations: 'disabled' }).catch(() => null);
       const c = await pp.locator('#' + id).screenshot({ animations: 'disabled' }).catch(() => null);
       if (!a || !c || !a.equals(c)) differ.push(`${f} #${id}`);
