@@ -23,6 +23,12 @@
     --ohs-organic-green: #4ADE80;        /* USDA organic badges, success states */
     --ohs-dark-green: #22C55E;           /* Organic CTAs, nature accents */
     --ohs-premium-gold: #f59e0b;         /* EPA premium badges, warnings */
+    /* Text-safe shades (WCAG AA 4.5:1 on white/light backgrounds; QA D7). Use these for TEXT;
+       the bright brand colours above stay for backgrounds, borders and icons on dark sections. */
+    --ohs-green-text: #15803d;
+    --ohs-gold-text: #b45309;
+    --ohs-red-text: #b91c1c;
+    --ohs-info-text: #0e7490;
     --ohs-light-gray: #f8f9fa;           /* Background sections, cards */
     --ohs-dark-gray: #6c757d;            /* Secondary text, muted elements */
     --ohs-dark-navy: #1e3a8a;            /* Dark text, professional elements */
@@ -39,8 +45,8 @@
     --dark-gray: #6c757d;
 
     /* === FUNCTIONAL COLORS === */
-    --success-green: #10b981;
-    --danger-red: #ef4444;
+    --success-green: #15803d;   /* was #10b981: 2.5:1 with white; now 5:1 (QA D7) */
+    --danger-red: #b91c1c;      /* was #ef4444: 3.8:1; now 6.4:1 (QA D7) */
     --gray-light: #f8fafc;
     --gray-medium: #64748b;
     --gray-dark: #1e293b;
@@ -213,7 +219,9 @@ html { scroll-padding-top: 136px; }
 
 .navbar-nav .nav-link.active,
 .navbar-nav .nav-link.fw-semibold {
-    color: var(--ohs-accent-blue) !important;
+    color: #ffffff !important;   /* was light blue on blue, 2.7:1 (QA D7) */
+    text-decoration: underline;
+    text-underline-offset: 4px;
     background-color: rgba(255, 255, 255, 0.15) !important;
 }
 
@@ -667,7 +675,7 @@ footer a:hover {
 
 .pricing-disclaimer {
     font-size: 0.85em;
-    color: var(--ohs-dark-gray);
+    color: #4b5563;
     font-style: italic;
     margin-top: 15px;
 }
@@ -704,7 +712,7 @@ footer a:hover {
 .text-primary { color: var(--ohs-primary-blue) !important; }
 .text-secondary { color: var(--gray-medium) !important; }
 .text-success { color: var(--success-green) !important; }
-.text-warning { color: var(--ohs-premium-gold) !important; }
+.text-warning { color: var(--ohs-gold-text) !important; }
 .text-danger { color: var(--danger-red) !important; }
 
 /* Background colors */
@@ -952,11 +960,11 @@ footer a:hover {
 @media print { .cookie-banner { display: none !important; } }
 
 /* ==========================================================================
-   ICON SPACE (QA 2026-11-29, D6). Font Awesome now loads without blocking the
-   first paint, and its font uses font-display:block, so icons arrive a moment
-   later. Reserving their width here (this file loads first) stops text and
-   buttons from shifting when they appear (was CLS 0.105 on the disinfection
-   page). .fa-li keeps Font Awesome's own list-icon width.
+   ICON SPACE (QA 2026-11-29, D6). Font Awesome's icon font uses
+   font-display:block, so icons can appear a moment after the text. Reserving
+   their width here stops text and buttons from shifting when they appear
+   (was CLS 0.105 on the disinfection page). .fa-li keeps Font Awesome's own
+   list-icon width.
    ========================================================================== */
 .fa:not(.fa-li), .fas:not(.fa-li), .far:not(.fa-li), .fab:not(.fa-li),
 .fa-solid:not(.fa-li), .fa-regular:not(.fa-li), .fa-brands:not(.fa-li) {
@@ -964,3 +972,26 @@ footer a:hover {
     width: 1.25em;
     text-align: center;
 }
+
+/* ==========================================================================
+   CONTRAST (QA 2026-11-29, D7; WCAG 2.2 AA). Bright brand greens and amber
+   stay as button colours; the text on them is dark instead of white.
+   ========================================================================== */
+.btn-success, .btn-success:hover, .btn-success:focus,
+.navbar .nav-quote-btn, .navbar .nav-quote-btn:hover { color: #052e16; }
+.text-info { color: var(--ohs-info-text) !important; }
+.btn-outline-info { color: var(--ohs-info-text); border-color: var(--ohs-info-text); }
+.btn-outline-info:hover { background-color: var(--ohs-info-text); color: #fff; }
+.btn-outline-warning { color: var(--ohs-gold-text); border-color: var(--ohs-gold-text); }
+.bg-info { background-color: var(--ohs-info-text) !important; }
+
+/* Links inside running text are underlined, not told apart by colour alone (WCAG 1.4.1) */
+main p a:not(.btn), main li a:not(.btn), .faq-answer a:not(.btn) { text-decoration: underline; }
+
+/* Headings inside boxes that set white text inline (dark gradient cards) stay white,
+   instead of the site heading colour (was dark navy on blue, 2.3:1; QA D7). */
+[style*="color:white"] :is(h1, h2, h3, h4, h5, h6),
+[style*="color: white"] :is(h1, h2, h3, h4, h5, h6) { color: inherit; }
+
+.btn-outline-success { color: #146c43; border-color: #146c43; }
+.btn-outline-primary:hover, .btn-outline-primary:focus { color: #fff; }
