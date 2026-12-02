@@ -684,7 +684,15 @@
 
             container.innerHTML = html;
 
-            // Sections above are drawn after load, so the browser can't jump to them on its own
+            // Keep each product's quantity / Subscribe choice (by product ID)
+            Object.keys(window.PRODUCT_CATALOG).forEach(id => { if (!productQuantities[id]) productQuantities[id] = 1; });
+            restoreCardChoices();
+            updateProductCounts();
+            applyFilters();
+
+            // Sections above are drawn after load, so the browser can't jump to them on its own.
+            // Jump only after filters have moved/hidden cards: Safari (WebKit) has no scroll
+            // anchoring, so an earlier jump is lost when the layout changes under it.
             // A malformed fragment (e.g. #%ZZ from a mangled link) can't be decoded:
             // skip the jump and carry on, so the rest of the catalog still sets up (audit A05)
             const fragmentId = safeFragmentId(location.hash);
@@ -692,12 +700,6 @@
                 const target = document.getElementById(fragmentId);
                 if (target && container.contains(target)) target.scrollIntoView();
             }
-
-            // Keep each product's quantity / Subscribe choice (by product ID)
-            Object.keys(window.PRODUCT_CATALOG).forEach(id => { if (!productQuantities[id]) productQuantities[id] = 1; });
-            restoreCardChoices();
-            updateProductCounts();
-            applyFilters();
 
             // Stock: never holds up the page; failure leaves cards purchasable (Shopify confirms)
             fetchShopifyInventory().then(updateStockOnCards).catch(() => {});
