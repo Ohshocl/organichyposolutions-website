@@ -128,7 +128,7 @@
         <div style="text-align:center;">
             <i class="fas fa-calculator fa-2x mb-2" style="color:rgba(255,255,255,0.85); display:block;"></i>
             <div style="font-size:1.5rem; font-weight:700; color:white;">+Tax</div>
-            <div style="font-size:0.75rem; text-transform:uppercase; opacity:0.85; color:white; margin-top:0.25rem;">Utah Tax at Checkout</div>
+            <div style="font-size:0.75rem; text-transform:uppercase; opacity:0.85; color:white; margin-top:0.25rem;">Tax at Checkout</div>
         </div>
     </div>
     <button onclick="handleCheckout()" id="checkoutBtn" style="background:linear-gradient(135deg,#22C55E,#16A34A); border:none; border-radius:12px; padding:1rem 2rem; color:white; font-weight:700; font-size:1.1rem; text-transform:uppercase; box-shadow:0 4px 20px rgba(34,197,94,0.35); width:100%; cursor:pointer; transition:all 0.2s ease;">
@@ -479,10 +479,16 @@ async function handleCheckout() {
                     if (e.key === 'ohsCart' || e.key === 'ohsUserState') updateCartDisplay();
                 });
 
-                // Show state modal if not yet set
-                if (!(window.getUserState && window.getUserState())) {
-                    if (window.showStateModal) window.showStateModal();
-                }
+                // Ask for the shipping state on arrival only when it matters: the cart has a
+                // Utah-only (EPA) item and no state is saved. Nationwide items (wipes, organic,
+                // serum) go straight to checkout; Shopify takes the address there. Same rule as
+                // the products page (QA D2) and cart.js proceedToCheckout.
+                var needsState = !(window.getUserState && window.getUserState()) &&
+                    window.getCartItems().some(function(item) {
+                        var p = window.findProduct(item.productId);
+                        return p && (p.type === 'epa' || p.type === 'epa-usda');
+                    });
+                if (needsState && window.showStateModal) window.showStateModal();
 
                 console.log('✅ Cart ready —', window.getCartItems().length, 'item(s)');
             }

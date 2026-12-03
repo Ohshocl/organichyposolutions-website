@@ -181,6 +181,7 @@
                         <button type="button" id="filterClear" class="btn btn-link btn-sm p-0" hidden>Clear filters</button>
                     </div>
                 </div>
+                <p id="filterNotice" class="alert alert-info small py-2 px-3 mt-2 mb-0" role="status" aria-live="polite" hidden></p>
             </section>
 
             <div id="filterEmpty" class="standard-card text-center mb-5" hidden>
@@ -834,9 +835,38 @@
         }
 
         function setFilters(next, push) {
+            showFilterNotice('');   // a notice about an earlier state change is stale once the shopper filters again
             currentFilters = F().normalise(next);
             applyFilters();
             commitFilters(push);
+        }
+
+        function showFilterNotice(text) {
+            const n = document.getElementById('filterNotice'); if (!n) return;
+            n.textContent = text; n.hidden = !text;
+        }
+
+        // After the shipping state changes, a selected filter that no product can match any more
+        // (e.g. EPA Registered when switching from Utah to Colorado) is removed, and the shopper is
+        // told why. Compatible filters (search, category, size, sort, view) are kept; the URL is
+        // updated in place so Back doesn't return to an impossible view.
+        function dropFiltersUnavailableInState() {
+            if (!F() || !currentFilters) return;
+            const eligible = eligibleProducts();
+            const next = Object.assign({}, currentFilters), removed = [];
+            ['cert', 'category', 'size'].forEach(k => {
+                if (!next[k]) return;
+                const only = Object.assign({}, F().DEFAULTS, { [k]: next[k] });
+                if (F().apply(eligible, only).length === 0) { removed.push(k === 'cert' ? (F().CERT_LABELS[next[k]] || next[k]) : k === 'size' ? F().sizeLabel(next[k]) : next[k].replace(/-/g, ' ').replace(/^./, c => c.toUpperCase())); next[k] = ''; }
+            });
+            if (!removed.length) { showFilterNotice(''); return; }
+            currentFilters = F().normalise(next);
+            commitFilters(false);
+            const code = getUserStateLocal();
+            const name = ((window.US_STATES || []).find(s => s.code === code) || {}).name || code || 'your state';
+            showFilterNotice(removed.includes(F().CERT_LABELS.epa)
+                ? `EPA Registered products ship to Utah addresses only, so that filter was removed for ${name}.`
+                : `“${removed.join('”, “')}” isn't available for ${name}, so that filter was removed.`);
         }
 
         function initFilters() {
@@ -1298,6 +1328,7 @@
 
             window.addEventListener('stateChanged', function () {
                 updateStateDisplay();
+                dropFiltersUnavailableInState();
                 loadProducts();
             });
 

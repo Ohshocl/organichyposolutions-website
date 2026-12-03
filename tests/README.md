@@ -27,6 +27,7 @@ are served from node_modules (same versions as the CDN links); all other outside
 | mcart | Cart button stays visible in the phone menu bar |
 | consent | Cookie banner: nothing sent to Google before Accept; Decline; Cookie settings |
 | release | The deploy only publishes a commit after the full test workflow passed on that same commit; no override lets it run after a failure; stale commits are not published (audit A04) |
+| shopflow | Real-click journeys: state change drops only an impossible filter (EPA outside Utah) and says why; no-state wipes purchase reaches checkout with no pop-up; retail and wholesale hand-offs carry exact variant:quantity; neutral tax label (QA 2026-12-03) |
 
 ## Rules
 
