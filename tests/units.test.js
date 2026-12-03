@@ -219,6 +219,14 @@ function loadCatalog(state) {
   ok(!falseOrganic.length, 'merchant feed: "USDA" only on USDA Certified Organic products' + (falseOrganic.length ? ': ' + falseOrganic.map(r => r.id).join(', ') : ''));
   // Shipping is calculated at checkout in Shopify (Anthony, 2026-12-01): the feed must not state a price
   ok(!/\tshipping(\t|\n)/.test(read('google-merchant-feed.txt').split('\n')[0] + '\n'), 'merchant feed: no shipping price (rates come from Shopify / Merchant Center settings)');
+  // Merchant Center shows EPA (Utah-only) products to Utah shoppers only via shipping_label (Brandon, 2026-12-03)
+  const wrongLabel = rows.filter(r => {
+    const s = byId[r.id] && byId[r.id].restrictions && byId[r.id].restrictions.states;
+    const want = Array.isArray(s) && s.length === 1 && s[0] === 'UT' ? 'utah-only' : 'nationwide';
+    return r.shipping_label !== want;
+  });
+  ok(!wrongLabel.length, 'merchant feed: shipping_label is utah-only for Utah-only products, nationwide for the rest' + (wrongLabel.length ? ': ' + wrongLabel.map(r => r.id + '=' + r.shipping_label).join(', ') : ''));
+  ok(rows.some(r => r.shipping_label === 'utah-only') && rows.filter(r => r.shipping_label === 'utah-only').every(r => byId[r.id].type === 'epa'), 'merchant feed: utah-only label is on the EPA products, and only on them');
 }
 
 // ================================================================ 5. SITE FACTS

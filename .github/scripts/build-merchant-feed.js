@@ -20,6 +20,10 @@
 //   Center must take rates from its account shipping settings / the Shopify channel, never from
 //   a price typed here. Utah-only shipping for EPA products is enforced by Shopify's
 //   'EPA – Utah only' delivery profile and the site's cart.
+// - shipping_label (a label, not a price): 'utah-only' for products the catalog restricts to
+//   Utah (restrictions.states = ['UT'], i.e. the EPA products), 'nationwide' for everything else.
+//   Merchant Center's shipping policies use these labels so Google shows EPA products to Utah
+//   shoppers only (Brandon, 2026-12-03).
 // - no GTIN: identifier_exists = no (brand + MPN identify the product)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..', '..');
@@ -53,12 +57,13 @@ function imageProblem(rel) {
 }
 const clean = s => String(s || '').replace(/[\t\r\n]+/g, ' ').trim();
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const utahOnly = p => { const s = p.restrictions && p.restrictions.states; return Array.isArray(s) && s.length === 1 && s[0] === 'UT'; };
 
 function build() {
   const w = loadCatalog();
   const active = Object.values(w.PRODUCT_CATALOG).filter(p => (w.isProductActive ? w.isProductActive(p) : p.status === 'active'));
   const cols = ['id', 'title', 'description', 'link', 'image_link', 'availability', 'price', 'brand', 'condition', 'identifier_exists', 'mpn',
-                'google_product_category', 'product_type', 'shipping_weight', 'item_group_id'];
+                'google_product_category', 'product_type', 'shipping_weight', 'shipping_label', 'item_group_id'];
   const rows = [], skipped = [];
   for (const p of active) {
     const problem = imageProblem(p.image);
@@ -71,7 +76,8 @@ function build() {
       image_link: SITE + p.image.split('/').map(encodeURIComponent).join('/'), availability: 'in stock',
       price: price.toFixed(2) + ' USD', brand: 'Organic HypoSolutions', condition: 'new', identifier_exists: 'no', mpn: sku,
       google_product_category: meta.category, product_type: meta.type,
-      shipping_weight: p.weight ? p.weight + ' lb' : '', item_group_id: 'ohs-' + slug(p.shortName || p.name),
+      shipping_weight: p.weight ? p.weight + ' lb' : '', shipping_label: utahOnly(p) ? 'utah-only' : 'nationwide',
+      item_group_id: 'ohs-' + slug(p.shortName || p.name),
     });
   }
   const text = [cols.join('\t')].concat(rows.map(r => cols.map(c => clean(r[c])).join('\t'))).join('\n') + '\n';
