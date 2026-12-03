@@ -3,6 +3,15 @@
 # ================================================================
 # Deploys static site to GitHub Pages on push to main.
 #
+# Release gate (audit A04): every push to main first runs the full
+# test workflow (tests.yml, via workflow_call) on the exact same
+# commit. The deploy job "needs" it, so a failing or cancelled test
+# run means nothing is published. If a newer commit reached main while
+# this one was being tested, this run skips publishing and leaves it
+# to the newer run (no stale release overwriting a newer one).
+# Rollback: revert the merge commit on main (it goes through the
+# same tests before it is published).
+#
 # Critical files that MUST be in _site/:
 #   - index.html
 #   - shop/js/product-catalog.js  (single source of truth for products)
@@ -15,8 +24,8 @@
 #   - node_modules, .git, .github
 #   - api/ (Vercel serverless functions — deployed separately)
 #
-# Last Updated: 2026-11-24 (real sitemap dates, loud copy errors,
-#   JS/sitemap checks, one automatic retry of the Pages deploy)
+# Last Updated: 2026-12-02 (deploy waits for tests on the same commit;
+#   stale commits are not published)
 # ================================================================
 
 name: Deploy OHS Website
@@ -27,17 +36,57 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
 
 jobs:
+  # ----------------------------------------
+  # 1. Full test suite on this exact commit (same workflow as on PRs)
+  # ----------------------------------------
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
+  # ----------------------------------------
+  # 2. Is this commit still the newest on main? If not, the newer run publishes.
+  # ----------------------------------------
+  latest:
+    name: Still the newest commit on main?
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      is_latest: ${{ steps.check.outputs.is_latest }}
+    steps:
+    - id: check
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        head=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha)
+        if [ "$head" = "${{ github.sha }}" ]; then
+          echo "is_latest=true" >> "$GITHUB_OUTPUT"
+          echo "Tests passed on ${{ github.sha }}, still the newest commit: publishing"
+        else
+          echo "is_latest=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::Not published: main has moved on to $head, whose own run publishes it"
+        fi
+
+  # ----------------------------------------
+  # 3. Build and publish (only after 1 and 2)
+  # ----------------------------------------
   deploy:
     name: Build & Deploy to GitHub Pages
+    needs: [ tests, latest ]
+    if: needs.latest.outputs.is_latest == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: "pages"
+      cancel-in-progress: false
 
     environment:
       name: github-pages

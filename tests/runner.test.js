@@ -20,7 +20,8 @@ const xb = yml.slice(yml.indexOf('cross-browser:'));
 const runLines = xb.split('\n').filter(l => /node tests\/run-all\.js/.test(l)).map(l => l.trim());
 check(runLines.length === 1 && /^run: node tests\/run-all\.js --cross-browser$/.test(runLines[0]),
   'cross-browser job runs every suite (--cross-browser), no hand-typed list', JSON.stringify(runLines));
-check(/push:\s*(#[^\n]*)?\n\s*branches:\s*\[\s*main\s*\]/.test(yml), 'tests also run after every merge to main');
+check(/^\s+workflow_call:/m.test(yml) && /uses: \.\/\.github\/workflows\/tests\.yml/.test(fs.readFileSync(path.join(ROOT, '.github/workflows/deploy.yml'), 'utf8')),
+  'tests also run after every merge to main (deploy.yml runs tests.yml before publishing; see release.test.js)');
 
 const suites = fs.readdirSync(DIR).filter(f => f.endsWith('.test.js')).map(f => f.replace(/\.test\.js$/, ''));
 const label = {};
