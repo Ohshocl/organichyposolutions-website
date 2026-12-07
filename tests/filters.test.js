@@ -180,7 +180,7 @@ const SERUM = '7249401348167', LAUNDRY32 = '7249400004679', USDA32 = '7418569752
     ok(/view=all/.test(p.url()) && /sort=price-asc/.test(p.url()), 'view is kept in the URL');
     const comp = await p.evaluate(() => { const t = id => { const e = document.querySelector(`[data-card-for="${id}"] .card-compliance`); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; };
       return { epa: t('7249401053255'), usda: t('7418569752647'), serum: t('7249401348167'), wipes: document.querySelector('[data-card-for="7249401315399"] .card-compliance') }; });
-    ok(/EPA Reg\. No\. 97801-1-105539/.test(comp.epa) && /USDA Certificate #Z-699995-2008/.test(comp.usda) && /not been evaluated by the Food and Drug Administration/.test(comp.serum) && !comp.wipes,
+    ok(/EPA Reg\. No\. 97801-1-105539/.test(comp.epa) && /Certified Organic by OTCO/.test(comp.usda) && /Certificate available upon request/.test(comp.usda) && !/\d{6,}/.test(comp.usda) && /not been evaluated by the Food and Drug Administration/.test(comp.serum) && !comp.wipes,
        'All products view: each card shows its line statement (EPA Reg. No., USDA certificate, FDA note); wipes none');
     ok(await p.inputValue(`#qty-${LAUNDRY32}`) === '7', 'switching view keeps a typed quantity');
     await p.focus('#viewAll'); await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(200);

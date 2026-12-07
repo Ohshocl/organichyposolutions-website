@@ -1,0 +1,42 @@
+// Part of the OHS test suite. Run all with: node tests/run-all.js
+// @engines: node (plain Node, reads files only)
+// Owner answers (QA round 2, Brandon, 2026-12-03) that the site must keep following.
+// Each check names the questionnaire item it comes from. labels/ is the printed label
+// record and is not checked here.
+const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
+const ROOT = process.env.SITE_ROOT || path.join(__dirname, '..');
+let fails = 0;
+const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (!c && d ? ' — ' + d : '')); if (!c) fails++; };
+
+let files;
+try { files = execSync('git ls-files', { cwd: ROOT, encoding: 'utf8' }).split('\n'); }
+catch (e) { files = fs.readdirSync(ROOT); }
+const site = files.filter(f => /\.(html|js|txt|xml|json)$/.test(f) && !/^(labels|tests|\.github|docs|node_modules)\//.test(f) && fs.existsSync(path.join(ROOT, f)));
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const hits = (re) => site.flatMap(f => (read(f).match(re) || []).map(m => `${f}: ${m.slice(0, 80)}`));
+
+// #8 USDA certificate (rule G7): no number, no dates, no record link, no download
+ok(!hits(/Z-699995-2008|8150019050/g).length, '#8: no USDA certificate number anywhere on the site', hits(/Z-699995-2008|8150019050/g).join(' | '));
+ok(!hits(/organic\.ams\.usda\.gov\/Integrity\/CP\/[^"' ]*/gi).length, '#8: no link to the certificate record (it is in the supplier\'s name)', hits(/organic\.ams\.usda\.gov\/Integrity\/CP\/[^"' ]*/gi).join(' | '));
+ok(!hits(/usda organic\.pdf/gi).length && !fs.existsSync(path.join(ROOT, 'documents/certifications/usda organic.pdf')), '#8: the certificate PDF is not published or linked');
+ok(!hits(/Valid through: January 1, 2026|Certified: April 26, 2022|Anniversary Date/g).length, '#8: no certificate dates');
+ok(/organic\.ams\.usda\.gov\/integrity\//.test(read('science-certifications.html')) && /Certificate available upon request/.test(read('science-certifications.html')), '#8: science page says "Certificate available upon request" and links the USDA database search page');
+
+// #13 "World's only" / "Patent pending": not on pages or listings with EPA products (rule G9)
+const epaSurfaces = ['products.html', 'google-merchant-feed.txt', 'shop/js/product-catalog.js'];
+for (const f of epaSurfaces) ok(!/world'?s (only|first)|world&#39;s only|patent/i.test(read(f)), `#13: no "world's only" / "patent pending" in ${f}`);
+
+// 3a social-share preview
+const SHARE = 'Mold remediation, HVAC duct cleaning and fogging services across Utah. Free assessment.';
+const idx = read('index.html');
+ok(idx.includes(`property="og:description" content="${SHARE}"`) && idx.includes(`name="twitter:description" content="${SHARE}"`), '3a: homepage share preview uses the approved text');
+// 3b homepage top paragraph
+ok(/We match the strength of our HOCl solution to the job: a stronger concentration for mold remediation, and a lighter everyday concentration for disinfection, HVAC and fogging services\./.test(idx), '3b: homepage top paragraph uses the approved sentence');
+const hero = (idx.match(/<p class="hero-subtitle">[\s\S]*?<\/p>/) || [''])[0];
+ok(!/harsh chemical/i.test(hero) && !/\bppm\b/i.test(hero), '3b: no "no harsh chemicals" and no ppm in the homepage top paragraph');
+
+// 4 response times: same business day, next business day after hours
+ok(!hits(/within 2 hours during business hours|respond within 2 hours|within 1 business day/gi).length, '4: no "within 2 hours" or "within 1 business day" promises', hits(/within 2 hours during business hours|respond within 2 hours|within 1 business day/gi).join(' | '));
+ok(/same business day/.test(read('contact.html')) && /next business day/.test(read('contact.html')), '4: contact page promises same business day, next business day after hours');
+
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0;

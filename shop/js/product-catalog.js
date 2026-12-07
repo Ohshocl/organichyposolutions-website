@@ -148,7 +148,7 @@
             size: '32oz',
             certifications: ['USDA Organic', 'Certified Organic by OTCO'],
             epaNumber: null,
-            usdaNumber: 'Z-699995-2008',
+            usdaNumber: null,   // certificate available upon request (rule G7: no certificate number)
             description: 'Professional-strength ready-to-use hypochlorous acid cleaner. No rinsing necessary, even on food contact surfaces. Perfect for homes, offices, restaurants, and healthcare facilities. No harsh chemicals, no harsh fumes. Simply spray and wipe. USDA Certified Organic. Certified Organic by OTCO. Ships nationwide. Made in Utah, USA.',
             restrictions: null,
             pricing: {
@@ -195,7 +195,7 @@
             size: '1gal',
             certifications: ['USDA Organic', 'Certified Organic by OTCO'],
             epaNumber: null,
-            usdaNumber: 'Z-699995-2008',
+            usdaNumber: null,   // certificate available upon request (rule G7: no certificate number)
             description: 'Bulk premium professional-grade hypochlorous acid cleaner for large-scale applications. No rinsing necessary, even on food contact surfaces. Perfect for commercial facilities and high-volume cleaning needs. Cost-effective bulk solution. USDA Certified Organic. Certified Organic by OTCO. Ships nationwide. Made in Utah, USA.',
             restrictions: null,
             pricing: {
@@ -289,7 +289,7 @@
             size: '32oz',
             certifications: ['USDA Organic', 'Certified Organic by OTCO'],
             epaNumber: null,
-            usdaNumber: 'Z-699995-2008',
+            usdaNumber: null,   // certificate available upon request (rule G7: no certificate number)
             description: 'Premium laundry enhancement solution using hypochlorous acid technology. Eliminates odors, brightens whites, and provides protection for fabrics. Color-safe on all fabric types. Perfect for households and commercial laundries. Eco-friendly alternative to harsh chemicals. USDA Certified Organic. Certified Organic by OTCO. Ships nationwide. Made in Utah, USA.',
             restrictions: null,
             pricing: {
@@ -336,7 +336,7 @@
             size: '1gal',
             certifications: ['USDA Organic', 'Certified Organic by OTCO'],
             epaNumber: null,
-            usdaNumber: 'Z-699995-2008',
+            usdaNumber: null,   // certificate available upon request (rule G7: no certificate number)
             description: 'Bulk premium laundry enhancement solution using hypochlorous acid technology. Eliminates odors, brightens whites, and provides protection for fabrics. Perfect for commercial laundries, hotels, and professional cleaning services. Color-safe on all fabric types. Eco-friendly alternative to harsh chemicals. USDA Certified Organic. Certified Organic by OTCO. Ships nationwide. Made in Utah, USA.',
             restrictions: null,
             pricing: {
