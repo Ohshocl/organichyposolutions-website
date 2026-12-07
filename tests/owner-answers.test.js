@@ -39,4 +39,16 @@ ok(!/harsh chemical/i.test(hero) && !/\bppm\b/i.test(hero), '3b: no "no harsh ch
 ok(!hits(/within 2 hours during business hours|respond within 2 hours|within 1 business day/gi).length, '4: no "within 2 hours" or "within 1 business day" promises', hits(/within 2 hours during business hours|respond within 2 hours|within 1 business day/gi).join(' | '));
 ok(/same business day/.test(read('contact.html')) && /next business day/.test(read('contact.html')), '4: contact page promises same business day, next business day after hours');
 
+// #2 mold jobs: walk through about an hour after fogging (service practice)
+const moldPages = site.filter(f => /^mold-remediation[\w-]*\.html$/.test(f));
+ok(moldPages.length >= 5, '#2: found the mold pages (' + moldPages.length + ')');
+for (const f of moldPages) {
+  const s = read(f);
+  ok(!/\b2 hours\b|\btwo hours\b|2-hour|~2 hours|>2 Hours</i.test(s), `#2: ${f} has no 2-hour walk-through or re-entry promise`, (s.match(/.{0,40}(\b2 hours\b|\btwo hours\b|2-hour|2 Hours).{0,40}/i) || [''])[0]);
+  ok(/about an hour after fogging/.test(s), `#2: ${f} says "about an hour after fogging"`);
+}
+ok(!/walk-through ready in about 2 hours/i.test(idx), '#2: homepage mold line has no 2-hour walk-through');
+// #1 no EPA product claim attached to the fogging step
+ok(!hits(/fogged with (our |the )?EPA[- ]registered/gi).length, '#1: no "fogged with our EPA-registered" wording', hits(/fogged with (our |the )?EPA[- ]registered/gi).join(' | '));
+
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0;
