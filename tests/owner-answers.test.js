@@ -51,4 +51,16 @@ ok(!/walk-through ready in about 2 hours/i.test(idx), '#2: homepage mold line ha
 // #1 no EPA product claim attached to the fogging step
 ok(!hits(/fogged with (our |the )?EPA[- ]registered/gi).length, '#1: no "fogged with our EPA-registered" wording', hits(/fogged with (our |the )?EPA[- ]registered/gi).join(' | '));
 
+// #1 (approved 2026-12-07): the mold service is described without EPA product claims
+for (const f of moldPages) {
+  const s = read(f).replace(/<!-- =+ SDS SECTION[\s\S]*?(?=<!-- =+ CTA)/, '') // SDS data is a document excerpt
+    .replace(/Founded Organic HypoSolutions to bring EPA-registered and USDA Certified Organic HOCl products/, ''); // company bio, not a service claim
+  ok(!/EPA[- ]registered|EPA Registered|hospital disinfectant|EPA Reg\.? (No\.|#)|97801/i.test(s), `#1: ${f} makes no EPA product claim for the mold service`, (s.match(/.{0,50}(EPA[- ]registered|EPA Registered|hospital disinfectant|97801).{0,30}/i) || [''])[0]);
+}
+// G8 (approved 2026-12-07): no safety claims for the EPA product or the services that use it
+const g8 = /no PPE required(?! at use concentration<)|No PPE<|PPE requirement|requires no PPE|no PPE is required|re-?enters? immediately|Re-enter immediately|immediately after treatment|pets and children|the moment we.re done|walk back in immediately/gi;
+const g8hits = site.filter(f => f.endsWith('.html') && !/^(legal-information|hoclsds)\.html$/.test(f))
+  .flatMap(f => (read(f).match(g8) || []).map(m => f + ': ' + m));
+ok(!g8hits.length, 'G8: no "No PPE" / immediate re-entry / pets-and-children claims on service and product pages', g8hits.join(' | '));
+
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0;
