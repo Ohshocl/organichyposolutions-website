@@ -51,4 +51,12 @@ ok(!/walk-through ready in about 2 hours/i.test(idx), '#2: homepage mold line ha
 // #1 no EPA product claim attached to the fogging step
 ok(!hits(/fogged with (our |the )?EPA[- ]registered/gi).length, '#1: no "fogged with our EPA-registered" wording', hits(/fogged with (our |the )?EPA[- ]registered/gi).join(' | '));
 
+// #1 (approved 2026-12-07): the mold service is described without EPA product claims
+for (const f of moldPages) {
+  const s = read(f).replace(/<!-- =+ SDS SECTION[\s\S]*?(?=<!-- =+ CTA)/, '') // SDS data is a document excerpt
+    .replace(/Founded Organic HypoSolutions to bring EPA-registered and USDA Certified Organic HOCl products/, ''); // company bio, not a service claim
+  ok(!/EPA[- ]registered|EPA Registered|hospital disinfectant|EPA Reg\.? (No\.|#)|97801/i.test(s), `#1: ${f} makes no EPA product claim for the mold service`, (s.match(/.{0,50}(EPA[- ]registered|EPA Registered|hospital disinfectant|97801).{0,30}/i) || [''])[0]);
+}
+// PPE and re-entry wording stays (owner, 2026-12-08): "No PPE required" is on the label's allowed phrases.
+
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0;
