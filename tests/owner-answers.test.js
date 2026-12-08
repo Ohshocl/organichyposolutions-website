@@ -57,10 +57,6 @@ for (const f of moldPages) {
     .replace(/Founded Organic HypoSolutions to bring EPA-registered and USDA Certified Organic HOCl products/, ''); // company bio, not a service claim
   ok(!/EPA[- ]registered|EPA Registered|hospital disinfectant|EPA Reg\.? (No\.|#)|97801/i.test(s), `#1: ${f} makes no EPA product claim for the mold service`, (s.match(/.{0,50}(EPA[- ]registered|EPA Registered|hospital disinfectant|97801).{0,30}/i) || [''])[0]);
 }
-// G8 (approved 2026-12-07): no safety claims for the EPA product or the services that use it
-const g8 = /no PPE required(?! at use concentration<)|No PPE<|PPE requirement|requires no PPE|no PPE is required|re-?enters? immediately|Re-enter immediately|immediately after treatment|pets and children|the moment we.re done|walk back in immediately/gi;
-const g8hits = site.filter(f => f.endsWith('.html') && !/^(legal-information|hoclsds)\.html$/.test(f))
-  .flatMap(f => (read(f).match(g8) || []).map(m => f + ': ' + m));
-ok(!g8hits.length, 'G8: no "No PPE" / immediate re-entry / pets-and-children claims on service and product pages', g8hits.join(' | '));
+// PPE and re-entry wording stays (owner, 2026-12-08): "No PPE required" is on the label's allowed phrases.
 
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0;
