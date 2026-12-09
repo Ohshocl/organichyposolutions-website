@@ -18,7 +18,7 @@ const MUST_MATCH = {
   ],
   'organic-pesticidal': ['USDA Certified Organic HOCl disinfectant', 'an organic sanitizer for kitchens'],
   'exclusivity': ["The world's only HOCl", 'No other provider in Utah offers this', 'Patent pending formula'],
-  'safety-absolute': ['completely safe for kids', 'non-toxic formula', 'zero risk'],
+  'safety-absolute': ['completely safe for kids', 'non-toxic formula', 'zero risk', 'treats pet-contact surfaces without any risk to your animals', 'or any risk to respiratory-sensitive horses'],
   'kills-mold': ['kills mold on contact', 'prevents mold growth'],
 };
 const MUST_NOT_MATCH = {
@@ -27,7 +27,7 @@ const MUST_NOT_MATCH = {
     'OHS offers two separate HOCl product lines: an EPA-registered disinfectant and a USDA Certified Organic cleaner.',
   ],
   // Approved EPA label phrases (docs/approved-claims.md) must never be flagged
-  'safety-absolute': ['Contains no toxic chemicals', 'No harsh fumes', 'Use without gloves', 'Worry free use in baby rooms and nurseries', 'No worries about pet licking after cleaning'],
+  'safety-absolute': ['can use HOCl without risk to their organic status', 'Contains no toxic chemicals', 'No harsh fumes', 'Use without gloves', 'Worry free use in baby rooms and nurseries', 'No worries about pet licking after cleaning'],
   'kills-mold': ['Cleans mold and mildew stains'],
   'exclusivity': ['OHS offers two separate HOCl product lines'],
 };
