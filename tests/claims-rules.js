@@ -33,7 +33,7 @@ const RULES = {
   },
   'dual-certification': {
     why: 'EPA registration and USDA organic certification belong to different product lines; never present one product as both.',
-    re: /both EPA registration AND USDA|dual[- ]certified|EPA \+ USDA|triple[- ]certif\w*|only disinfectant with both|USDA (?:Certified )?Organic,\s+EPA[- ]Registered|EPA[- ]Registered,\s+USDA (?:Certified )?Organic|\b(?:is|are) USDA (?:Certified )?Organic (?:and|&) EPA[- ]Registered/i
+    re: /both EPA registration AND USDA|dual[- ]certified|EPA \+ USDA|triple[- ]certif\w*|only disinfectant with both|USDA (?:Certified )?Organic,\s+EPA[- ]Registered|EPA[- ]Registered,\s+USDA (?:Certified )?Organic|\b(?:is|are) USDA (?:Certified )?Organic (?:and|&) EPA[- ]Registered|single (?:certified )?product (?:that )?covers both|(?:both|two) certifications\s*(?:—|–|-)\s*one product|offers both from a single product|covers both EPA[- ]registered[^.]{0,60}USDA/i
   },
   'epa-certified': {
     why: 'EPA registers pesticide products; it does not certify them. Say "EPA-registered" (EPA Reg. No. 97801-1).',
