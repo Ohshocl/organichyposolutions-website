@@ -27,8 +27,8 @@
         // documentation overhead.
         baseRates: {
             commercial:  0.125,
-            residential: 0.10,
-            healthcare:  0.14,
+            residential: 0.15,   // Anthony 2026-12-09: matches the published $0.15/sq ft
+            healthcare:  0.13,   // Anthony 2026-12-09: matches the published $0.08–$0.13 range
             education:   0.12,
             food:        0.135,
             fitness:     0.13
@@ -49,7 +49,7 @@
         },
         minimums: {
             commercial:  200,
-            residential: 125,
+            residential: 150,    // Anthony 2026-12-09: matches the published $150 minimum
             healthcare:  300,
             education:   200,
             food:        200,

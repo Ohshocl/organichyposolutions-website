@@ -91,26 +91,41 @@ function loadCatalog(state) {
     const ownMath = /rate \* \(1 - lf\.discountBeyond\)/.test(src) || /estimatedDistance - PRICING\.baseTravelRadius/.test(src);
     ok(usesEngine && !ownTable && !ownMath, `${page}: uses the shared engine, no pricing table or math of its own`);
   }
-  // Approved rates and minimums (Anthony 2026-11-24; residential $0.10 / $125 min)
-  const approved = { commercial: [0.125, 200], residential: [0.10, 125], healthcare: [0.14, 300], education: [0.12, 200], food: [0.135, 200], fitness: [0.13, 175] };
+  // Approved rates and minimums (Anthony 2026-11-24; residential $0.15 / $150 min and healthcare $0.13, Anthony 2026-12-09)
+  const approved = { commercial: [0.125, 200], residential: [0.15, 150], healthcare: [0.13, 300], education: [0.12, 200], food: [0.135, 200], fitness: [0.13, 175] };
   const bad = Object.entries(approved).filter(([k, [r, m]]) => P.baseRates[k] !== r || P.minimums[k] !== m).map(([k]) => k);
   ok(!bad.length, 'approved rate and minimum for every service' + (bad.length ? ' (wrong: ' + bad.join(', ') + ')' : ''));
   ok(P.volumeRate === 0.08 && P.largeFacility.threshold === 20000 && P.largeFacility.discountBeyond === 0.20 && P.travelRate === 0.70 && P.baseTravelRadius === 25 && P.estimatedDistance === 30,
      'large-facility rules (20,000 sq ft, 20% off beyond, $0.08 floor) and travel ($0.70/mi past 25 mi, 30 mi assumed)');
   ok(JSON.stringify(P.contractDiscounts) === JSON.stringify({ payPerService: 0, monthlyContract: 0.15, bimonthlyContract: 0.10, annualContract: 0.20 }), 'contract discounts 0 / 15% / 10% / 20%');
   const total = (s, q, cx) => SP.foggingEstimate(s, q, cx).totalPrice;
+  // Published service prices match the engine (audit 2026-12-08 Q03): every residential page's
+  // $/sq ft and minimum, and the top of the commercial/healthcare $/sq ft range
+  const money = n => '$' + String(n).replace(/^0/, '');
+  const resRate = money(P.baseRates.residential), resMin = '$' + P.minimums.residential;
+  const resPages = fs.readdirSync(ROOT).filter(f => /^residential-sanitization[\w-]*\.html$/.test(f));
+  const resBad = resPages.flatMap(f => {
+    const src = read(f);
+    const rates = [...new Set((src.match(/\$0?\.\d+(?=\/sq ft)/g) || []).map(r => '$' + r.replace(/^\$0?/, '')))];
+    const mins = [...new Set((src.match(/Starting at \$\d+|\$\d+ min\b/g) || []).map(m => '$' + m.match(/\d+/)[0]))];
+    return [...rates.filter(r => r !== resRate).map(r => f + ' rate ' + r), ...mins.filter(m => m !== resMin).map(m => f + ' minimum ' + m)];
+  });
+  ok(resPages.length >= 5 && !resBad.length, `residential pages publish the engine's $${P.baseRates.residential}/sq ft and ${resMin} minimum (${resPages.length} pages)` + (resBad.length ? ': ' + resBad.join(', ') : ''));
+  const hcTops = fs.readdirSync(ROOT).filter(f => /^commercial-healthcare[\w-]*\.html$/.test(f))
+    .flatMap(f => (read(f).match(/\$0\.08(?:&ndash;|–)\$0?\.\d+/g) || []).map(m => Number('0.' + m.split('.').pop())));
+  ok(hcTops.length > 0 && hcTops.every(t => t === P.baseRates.healthcare), `commercial/healthcare pages' top rate matches the engine's healthcare $${P.baseRates.healthcare} (${[...new Set(hcTops)].join(', ')})`);
 
   // Hand-worked examples (standard complexity; travel = 5 mi x $0.70 = $3.50)
   const cases = [
     ['commercial', 1000, 200 + 3.5, 'below minimum -> $200 minimum'],
-    ['residential', 1000, 125 + 3.5, 'residential below minimum -> $125 minimum'],
-    ['residential', 2000, 200 + 3.5, 'residential 2,000 sq ft x $0.10'],
+    ['residential', 900, 150 + 3.5, 'residential below minimum -> $150 minimum'],
+    ['residential', 2000, 300 + 3.5, 'residential 2,000 sq ft x $0.15'],
     ['commercial', 10000, 1250 + 3.5, 'commercial 10,000 sq ft x $0.125'],
     ['commercial', 20000, 2500 + 3.5, 'exactly 20,000 sq ft: no discount, no 2nd machine'],
     ['commercial', 20001, 2500 + 0.1 + 200 + 3.5, '20,001 sq ft: extra foot at $0.10 + $200 2nd machine'],
     ['commercial', 40000, 2500 + 20000 * 0.10 + 200 + 3.5, 'commercial 40,000 sq ft: 20,000 at $0.125 + 20,000 at $0.10 + $200'],
-    ['residential', 30000, 2000 + 10000 * 0.08 + 125 + 3.5, 'residential 30,000: beyond rate 20% off $0.10 = $0.08 (at the floor) + $125'],
-    ['healthcare', 50000, 2800 + 30000 * 0.112 + 300 + 3.5, 'healthcare 50,000: beyond rate $0.112 + $300 2nd machine']
+    ['residential', 30000, 3000 + 10000 * 0.12 + 150 + 3.5, 'residential 30,000: beyond rate 20% off $0.15 = $0.12 + $150'],
+    ['healthcare', 50000, 2600 + 30000 * 0.104 + 300 + 3.5, 'healthcare 50,000: beyond rate $0.104 + $300 2nd machine']
   ];
   const wrong = cases.filter(([s, q, want]) => !near(total(s, q), want)).map(([s, q, want, d]) => `${d}: want $${want}, got $${total(s, q)}`);
   ok(!wrong.length, `${cases.length} hand-worked fogging prices` + (wrong.length ? ':\n   ' + wrong.join('\n   ') : ''));
