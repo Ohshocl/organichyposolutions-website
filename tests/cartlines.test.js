@@ -10,7 +10,10 @@ const SERUM = '7249401348167';
   const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
   async function page(path, seed) {
     const c = await b.newContext({ viewport: { width: 1280, height: 900 } }); await route(c);
-    await c.addInitScript(([seed]) => { if (!sessionStorage.getItem('s')) { localStorage.setItem('analytics_consent','denied'); localStorage.setItem('ohsUserState','UT'); localStorage.setItem('ohsCart', seed || '[]'); sessionStorage.setItem('s','1'); } }, [seed || null]);
+    // Seed once, on our own pages only. Not in the checkout tab (about:blank): Firefox gives a
+    // new tab empty sessionStorage, so the seed ran again there and emptied the shared cart
+    // mid-checkout ("Your cart is empty"). That was the Firefox-only failure, a test artifact.
+    await c.addInitScript(([seed]) => { if (location.protocol === 'about:') return; if (!sessionStorage.getItem('s')) { localStorage.setItem('analytics_consent','denied'); localStorage.setItem('ohsUserState','UT'); localStorage.setItem('ohsCart', seed || '[]'); sessionStorage.setItem('s','1'); } }, [seed || null]);
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => d.accept());
     await p.goto(B + path, { waitUntil: 'networkidle' }); await p.waitForTimeout(700);
     await p.evaluate(() => document.querySelectorAll('#intentModal,.state-modal').forEach(m => m.remove()));
