@@ -127,17 +127,30 @@ const SERUM = '7249401348167', LAUNDRY32 = '7249400004679', USDA32 = '7418569752
     ok((await shown(p)).length === ACTIVE.length && /Out of Stock/.test(await p.locator(`[data-card-for="${SERUM}"]`).textContent()), `malformed fragment ${frag}: filters still work and stock still loads`);
     await c.close();
   }
-  // Normal anchors still jump to their section, plain or percent-encoded
+  // Normal anchors still jump to their section, plain or percent-encoded, in every engine.
+  // Safari used to stop part way (audit Q09 / Q14-08): the jump now runs after the cards are laid
+  // out and does not use the page's smooth scrolling. Checked again after the page has settled
+  // (stock and images loaded), so a late layout change can't leave the visitor short of it.
+  const sectionPos = p => p.evaluate(() => [Math.round(document.getElementById('skin-care').getBoundingClientRect().top), Math.round(scrollY)]);
+  const landed = ([top, y]) => y > 300 && top >= 0 && top < 450;
   for (const frag of ['#skin-care', '#skin%2Dcare']) {
     const [c] = await ctxFor('UT'); const [p, errs] = await open(c, frag);
-    const [top, y] = await p.evaluate(() => [Math.round(document.getElementById('skin-care').getBoundingClientRect().top), Math.round(scrollY)]);
+    let pos = await sectionPos(p);
     ok(!errs.length, `${frag}: no page errors`);
-    // Known, pre-existing (not caused by A05): in WebKit/Safari the jump to a #section does not land
-    // (CI: scrolled ~120px, section ~4700px down). Same code path as before this fix; tracked separately.
-    if ((process.env.OHS_BROWSER || 'chromium') === 'webkit') console.log(`KNOWN WebKit: ${frag} does not scroll to the section (scrolled ${y}px, section top at ${top}px) - follow-up, not gating`);
-    else ok(y > 300 && top >= 0 && top < 450, `${frag} still scrolls to the Skin Care section (scrolled ${y}px, section top at ${top}px, below the sticky bar)`);
+    ok(landed(pos), `${frag} scrolls to the Skin Care section (scrolled ${pos[1]}px, section top at ${pos[0]}px, below the sticky bar)`);
+    await p.waitForLoadState('load'); await p.waitForTimeout(800); pos = await sectionPos(p);
+    ok(landed(pos), `${frag}: still at the section once the page has settled (scrolled ${pos[1]}px, top ${pos[0]}px)`);
     await c.close();
   }
+  // Fragment plus a filter that hides that section (?cert=usda has no skin care): no jump, no errors
+  { const [c] = await ctxFor('CO'); const [p, errs] = await open(c, '?cert=usda#skin-care');
+    const hidden = await p.evaluate(() => !!document.getElementById('skin-care').closest('[hidden]') || document.getElementById('skin-care').offsetParent === null);
+    ok(!errs.length && hidden && await p.evaluate(() => scrollY) < 300, '?cert=usda#skin-care: section filtered out, so no jump and no page errors');
+    await c.close(); }
+  // A hidden section is never jumped to (the "All products" list or a filter hides it)
+  { const [c] = await ctxFor('UT'); const [p, errs] = await open(c, '#allProducts');
+    ok(!errs.length && await p.evaluate(() => scrollY) < 300, '#allProducts (hidden list): no jump, no page errors');
+    await c.close(); }
 
   // Quantity kept through filters, sorting and stock arriving; correct cart price + variant
   { const [c] = await ctxFor('UT', { soldOut: [String(W.PRODUCT_CATALOG[SERUM].shopifyVariants.retail)] }); const [p, errs] = await open(c);
