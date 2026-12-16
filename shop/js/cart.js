@@ -633,8 +633,12 @@
         try { if (window.OHSAnalytics && window.OHSAnalytics.ecommerce) window.OHSAnalytics.ecommerce.beginCheckout(cartItems); } catch (e) { /* analytics must never block checkout */ }
 
         if (checkoutTab && !checkoutTab.closed) {
-            try { checkoutTab.opener = null; } catch (e) { /* ignore */ }   // audit R06
+            // Send the tab to Shopify first, then cut its link back to this page (audit R06).
+            // The other order left the tab blank in Firefox (audit Q14-09): once its opener is
+            // cut, Firefox no longer lets this page navigate it. The tab is still on about:blank
+            // (same origin) until Shopify loads, so cutting the link right after still works.
             checkoutTab.location.href = checkoutUrl;
+            try { checkoutTab.opener = null; } catch (e) { /* ignore */ }
             window.showNotification('Secure checkout opened in a new tab. Your cart is still here if you need it.', 'success');
         } else {
             window.showNotification('Opening secure checkout…', 'success');

@@ -54,10 +54,8 @@ jobs:
     name: Cross-browser tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # WebKit gates like Chromium. Firefox stays report-only until its one open
-    # check (checkout hand-off in headless Firefox) is confirmed in a real Firefox.
-    # Report-only is set on the step, not the job, so a Firefox failure shows as a
-    # warning but can never block the deploy that runs this workflow (deploy.yml).
+    # Firefox and WebKit both gate like Chromium: a failure in either blocks the PR and
+    # the deploy (audit Q14-09). Nothing here is report-only; tests/release.test.js checks that.
     strategy:
       fail-fast: false
       matrix:
@@ -79,13 +77,7 @@ jobs:
 
     - name: Run browser suites on ${{ matrix.browser }}
       id: suites
-      continue-on-error: ${{ matrix.browser == 'firefox' }}
       env:
         OHS_BROWSER: ${{ matrix.browser }}
       run: node tests/run-all.js --cross-browser
 
-    - name: Firefox result (report only)
-      if: matrix.browser == 'firefox' && steps.suites.outcome == 'failure'
-      run: |
-        echo "::warning::Firefox suites failed (report only, does not block). See the step above."
-        echo "### Firefox: failed (report only)" >> "$GITHUB_STEP_SUMMARY"
