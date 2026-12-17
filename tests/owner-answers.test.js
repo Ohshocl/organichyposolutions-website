@@ -59,4 +59,11 @@ for (const f of moldPages) {
 }
 // PPE and re-entry wording stays (owner, 2026-12-08): "No PPE required" is on the label's allowed phrases.
 
+// Residential sanitization uses the EPA-registered product (Anthony 2026-12-09; audit Q04):
+// no USDA organic claims for that service (the SDS download blurb "EPA reg, USDA cert" is a document list)
+for (const f of site.filter(f => /^residential-sanitization[\w-]*\.html$/.test(f))) {
+  const s = read(f).replace(/EPA reg, USDA cert, efficacy data/g, '');
+  ok(!/USDA|OTCO|Certified Organic/i.test(s) && /EPA-registered HOCl disinfectant/.test(s), `Q04: ${f} describes the EPA product, no USDA organic claims`, (s.match(/.{0,40}(USDA|OTCO|Certified Organic).{0,40}/i) || [''])[0]);
+}
+
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exitCode = fails ? 1 : 0;
