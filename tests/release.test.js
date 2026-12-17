@@ -68,8 +68,14 @@ for (const [name, block] of Object.entries(tj)) {
   ok(!/^    continue-on-error:/m.test(block), `tests.yml "${name}": no job-level continue-on-error (it would hide a failure from the deploy gate)`);
   ok(!/^    if:/m.test(block), `tests.yml "${name}": runs unconditionally (no job-level if:)`);
 }
+// Every browser gates (audit Q14-09): no step anywhere in tests.yml is allowed to fail,
+// and the cross-browser job really runs Firefox and WebKit
 const reportOnly = [...tests.matchAll(/^\s+continue-on-error:\s*(.*)$/gm)].map(m => m[1].trim());
-ok(reportOnly.every(v => v === "${{ matrix.browser == 'firefox' }}"), `the only report-only step is the Firefox run (${reportOnly.join(' | ') || 'none'})`);
+ok(!reportOnly.length, `no report-only steps in tests.yml (${reportOnly.join(' | ') || 'none'})`);
+const xb = Object.entries(tj).find(([, b]) => /OHS_BROWSER/.test(b));
+const engines = xb ? ((xb[1].match(/browser:\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim()) : [];
+ok(['firefox', 'webkit'].every(e => engines.includes(e)), `Firefox and WebKit both run and gate (matrix: ${engines.join(', ') || 'none'})`);
+ok(!/report only|outcome == 'failure'/i.test(xb ? xb[1] : ''), 'no step turns a browser failure into a warning');
 ok(/run: node tests\/run-all\.js\s*$/m.test(tj.test || ''), 'the Chromium job runs the full suite (node tests/run-all.js), with no step allowed to fail');
 ok(!/continue-on-error/.test(tj.test || ''), 'nothing in the Chromium job is report-only');
 
