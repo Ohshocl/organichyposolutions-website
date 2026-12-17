@@ -319,6 +319,24 @@
             try { return decodeURIComponent(hash.slice(1)); } catch (e) { return ''; }
         }
 
+        // Jump to the #section in the address (e.g. products.html#skin-care).
+        // A malformed fragment (e.g. #%ZZ from a mangled link) can't be decoded:
+        // skip the jump and carry on, so the rest of the catalog still sets up (audit A05).
+        // 'instant', not the smooth scrolling Bootstrap turns on for the page: Safari stops a
+        // smooth scroll part way when the cards are re-laid out (audit Q09). Skipped once the
+        // visitor has scrolled on their own, so a late image load never pulls them back.
+        let visitorScrolled = false;
+        ['wheel', 'touchmove', 'keydown'].forEach(t => addEventListener(t, () => { visitorScrolled = true; }, { once: true, passive: true }));
+        function jumpToFragment() {
+            if (visitorScrolled) return;
+            const fragmentId = safeFragmentId(location.hash);
+            const target = fragmentId && document.getElementById(fragmentId);
+            const container = document.getElementById('productSections');
+            if (target && container && container.contains(target) && !target.closest('[hidden]')) {
+                target.scrollIntoView({ behavior: 'instant', block: 'start' });
+            }
+        }
+
         // Which product-line section a card belongs to (its home in the grouped view)
         function lineOf(p) {
             if (p.type === 'epa') return 'epa';
@@ -683,20 +701,16 @@
 
             container.innerHTML = html;
 
-            // Sections above are drawn after load, so the browser can't jump to them on its own
-            // A malformed fragment (e.g. #%ZZ from a mangled link) can't be decoded:
-            // skip the jump and carry on, so the rest of the catalog still sets up (audit A05)
-            const fragmentId = safeFragmentId(location.hash);
-            if (fragmentId) {
-                const target = document.getElementById(fragmentId);
-                if (target && container.contains(target)) target.scrollIntoView();
-            }
-
             // Keep each product's quantity / Subscribe choice (by product ID)
             Object.keys(window.PRODUCT_CATALOG).forEach(id => { if (!productQuantities[id]) productQuantities[id] = 1; });
             restoreCardChoices();
             updateProductCounts();
             applyFilters();
+
+            // Sections above are drawn after load, so the browser can't jump to them on its own.
+            // Jump once the filters have laid the cards out, and again when images finish loading.
+            jumpToFragment();
+            if (document.readyState !== 'complete') window.addEventListener('load', jumpToFragment, { once: true });
 
             // Stock: never holds up the page; failure leaves cards purchasable (Shopify confirms)
             fetchShopifyInventory().then(updateStockOnCards).catch(() => {});
